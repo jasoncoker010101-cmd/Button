@@ -222,7 +222,16 @@ function showToast(message, tone = "") {
     refs.toastStack.firstElementChild?.remove();
   }
   refs.statusAnnouncer.textContent = message;
-  window.setTimeout(() => toast.remove(), 3600);
+  window.setTimeout(() => {
+    toast.classList.add("is-leaving");
+    window.setTimeout(() => toast.remove(), 180);
+  }, 3420);
+}
+
+function pulseElement(element, className, duration = 420) {
+  if (!element || element.classList.contains(className)) return;
+  element.classList.add(className);
+  window.setTimeout(() => element.classList.remove(className), duration);
 }
 
 function percentLabel(value) {
@@ -342,6 +351,8 @@ function syncSoundUi() {
 function setMuted(muted) {
   state.settings.muted = Boolean(muted);
   syncSoundUi();
+  pulseElement(refs.soundToggle, "is-changed", 280);
+  pulseElement(getById("settingsSound"), "is-changed", 280);
   if (!state.settings.muted) {
     audio.unlock();
     audio.select();
@@ -423,11 +434,14 @@ function buildShop() {
 
 function buildAchievementList() {
   refs.achievementList.replaceChildren();
+  let achievementOrder = 0;
 
   for (const achievement of ACHIEVEMENTS) {
     const item = document.createElement("article");
     item.className = "achievement-item";
     item.dataset.achievement = achievement.id;
+    item.style.setProperty("--i", achievementOrder);
+    achievementOrder += 1;
     if (achievement.hidden) item.classList.add("is-hidden");
 
     const meta = document.createElement("div");
@@ -456,7 +470,7 @@ function buildAchievementList() {
   }
 }
 
-function renderAchievements() {
+function renderAchievements(highlightIds = []) {
   const unlocked = Object.keys(state.achievements).length;
 
   for (const achievement of ACHIEVEMENTS) {
@@ -468,6 +482,9 @@ function renderAchievements() {
     itemRefs.item.classList.toggle("is-unlocked", isUnlocked);
     itemRefs.item.classList.toggle("is-locked", !isUnlocked);
     itemRefs.status.textContent = isUnlocked ? "UNLOCKED" : "LOCKED";
+    if (highlightIds.includes(achievement.id)) {
+      pulseElement(itemRefs.item, "just-unlocked", 900);
+    }
 
     if (isHidden && !isUnlocked) {
       itemRefs.name.textContent = "???";
@@ -762,7 +779,7 @@ function handleProgress(result) {
 
   if (achievements.length) {
     audio.achievement();
-    renderAchievements();
+    renderAchievements(achievements);
   } else if (newButtons.length || newThemes.length) {
     audio.achievement();
   }
@@ -786,6 +803,8 @@ function doPress(clientX, clientY) {
   audio.press();
   handleProgress(result);
   render();
+  pulseElement(refs.buttonsValue, "is-bumped");
+  pulseElement(refs.lifetimeValue, "is-bumped");
   requestSave(1400);
 }
 
@@ -802,6 +821,12 @@ function buyUpgrade(id) {
   audio.purchase();
   handleProgress(result);
   render();
+  const rowRefs = upgradeRows.get(id);
+  pulseElement(rowRefs?.row, "is-purchased", 460);
+  pulseElement(refs.shopSummary, "is-bumped", 380);
+  pulseElement(refs.buttonsValue, "is-bumped");
+  pulseElement(refs.clickValue, "is-bumped");
+  pulseElement(refs.bpsValue, "is-bumped");
   requestSave(450);
   if (definition?.secret) {
     showToast(`SECRET EQUIPMENT // ${definition.name} x${result.quantity}`);
@@ -811,6 +836,7 @@ function buyUpgrade(id) {
 function setBuyMode(mode) {
   state.settings.buyMode = Number(mode) === 10 ? 10 : 1;
   renderShop();
+  pulseElement(document.querySelector(`[data-buy-mode="${state.settings.buyMode}"]`), "is-changed", 280);
   requestSave(350);
 }
 
