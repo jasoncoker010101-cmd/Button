@@ -294,6 +294,28 @@ test("boss schedule waits for the press gate, events and cooldown", () => {
   assert.ok(ready.nextBossAt <= NOW + BOSS_MAX_DELAY_MS);
 });
 
+test("the first boss arrives at the press gate without the initial cooldown", () => {
+  const state = createState(NOW);
+  state.stats.manualPresses = BOSS_MIN_PRESSES;
+  assert.ok(state.nextBossAt > NOW, "fresh saves keep their idle schedule");
+
+  const boss = maybeStartBoss(state, NOW, () => 0);
+  assert.ok(boss, "40 presses must summon the first encounter immediately");
+  assert.equal(state.stats.bossesWon + state.stats.bossesLost, 0);
+  assert.ok(state.nextBossAt >= NOW + BOSS_MIN_DELAY_MS);
+});
+
+test("later bosses still wait for the scheduled cooldown", () => {
+  const state = createState(NOW);
+  state.stats.manualPresses = BOSS_MIN_PRESSES;
+  state.stats.bossesWon = 1;
+  state.nextBossAt = NOW + 1;
+  assert.equal(maybeStartBoss(state, NOW, () => 0), null);
+
+  state.nextBossAt = NOW;
+  assert.ok(maybeStartBoss(state, NOW, () => 0));
+});
+
 test("boss rewards ignore event multipliers and resolve outcomes once", () => {
   const state = eventReadyState();
   state.stats.manualPresses = BOSS_MIN_PRESSES;

@@ -1012,7 +1012,11 @@ export function maybeStartBoss(state, now = Date.now(), random = Math.random) {
   if (state.stats.manualPresses < BOSS_MIN_PRESSES) return null;
   if (state.event && state.event.endsAt > now) return null;
   if (!Number.isFinite(state.nextBossAt)) state.nextBossAt = now + BOSS_MIN_DELAY_MS;
-  if (now < state.nextBossAt) return null;
+
+  // The first encounter is the tutorial boss. It must arrive as soon as the
+  // press gate is met, rather than hiding behind the initial idle cooldown.
+  const encounters = (state.stats.bossesWon || 0) + (state.stats.bossesLost || 0);
+  if (encounters > 0 && now < state.nextBossAt) return null;
 
   const boss = randomBoss(random);
   const delayRoll = Math.min(0.999999, Math.max(0, Number(random())));

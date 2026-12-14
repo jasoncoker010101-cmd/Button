@@ -1,4 +1,4 @@
-const CACHE_NAME = "the-button-cache-v4";
+const CACHE_NAME = "the-button-cache-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -61,6 +61,31 @@ self.addEventListener("fetch", event => {
             })
           );
         })
+    );
+    return;
+  }
+
+  if (request.destination === "style" || request.destination === "script") {
+    event.respondWith(
+      (async () => {
+        try {
+          const response = await fetch(request);
+          if (response.ok) {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(request, response.clone());
+          }
+          return response;
+        } catch {
+          const cached = await caches.match(request);
+          return (
+            cached ||
+            new Response("Offline", {
+              status: 503,
+              headers: { "Content-Type": "text/plain; charset=utf-8" }
+            })
+          );
+        }
+      })()
     );
     return;
   }
