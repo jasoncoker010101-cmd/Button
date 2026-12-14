@@ -13,7 +13,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
-  <body data-theme="control" data-button="signal" data-event="idle">
+  <body data-theme="control" data-button="signal" data-form="core" data-event="idle">
     <a class="skip-link" href="#bigButton">Skip to the button</a>
 
     <div class="app-shell" id="app">
@@ -46,7 +46,10 @@
             <span class="telemetry-note">BUTTONS IN HAND</span>
           </div>
           <div class="telemetry-item">
-            <span class="telemetry-label">TOTAL EARNED</span>
+            <span class="telemetry-label">
+              <span class="label-long">TOTAL EARNED</span>
+              <span class="label-short" aria-hidden="true">EARNED</span>
+            </span>
             <strong class="telemetry-value" id="lifetimeValue">0</strong>
             <span class="telemetry-note">ALL TIME</span>
           </div>
@@ -56,7 +59,10 @@
             <span class="telemetry-note">AUTOMATIC</span>
           </div>
           <div class="telemetry-item">
-            <span class="telemetry-label">CLICK POWER</span>
+            <span class="telemetry-label">
+              <span class="label-long">CLICK POWER</span>
+              <span class="label-short" aria-hidden="true">POWER</span>
+            </span>
             <strong class="telemetry-value" id="clickValue">1</strong>
             <span class="telemetry-note">PER PRESS</span>
           </div>
@@ -73,11 +79,11 @@
           </div>
 
           <button class="prestige-prompt" id="prestigePrompt" type="button" hidden>
-            <span>PRESTIGE READY</span>
+            <span>REBIRTH READY</span>
             <strong id="prestigePromptGain">+0 CORES</strong>
           </button>
 
-          <div class="button-field" id="buttonField">
+          <div class="button-field" id="buttonField" data-form="core">
             <div class="press-halo" aria-hidden="true"></div>
             <button
               class="press-button"
@@ -87,8 +93,328 @@
             >
               <span class="button-bezel" aria-hidden="true">
                 <span class="button-face">
-                  <span class="press-label">PRESS</span>
-                  <span class="press-sub">THE BUTTON</span>
+                  <svg class="press-form press-form--core" viewBox="0 0 420 420" aria-hidden="true" focusable="false">
+                    <defs>
+                      <radialGradient id="formCoreFace" cx="34%" cy="26%" r="78%">
+                        <stop offset="0" stop-color="var(--face-hi)" />
+                        <stop offset="0.48" stop-color="var(--face-mid)" />
+                        <stop offset="1" stop-color="var(--face-low)" />
+                      </radialGradient>
+                      <linearGradient id="formCoreMetal" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stop-color="#716452" />
+                        <stop offset="0.32" stop-color="#241f19" />
+                        <stop offset="0.66" stop-color="#544838" />
+                        <stop offset="1" stop-color="#15120f" />
+                      </linearGradient>
+                    </defs>
+                    <circle cx="210" cy="210" r="199" fill="#050403" opacity="0.55" />
+                    <circle cx="210" cy="210" r="189" fill="url(#formCoreMetal)" stroke="#080706" stroke-width="3" />
+                    <circle cx="210" cy="210" r="175" fill="#0c0a08" stroke="#7c6d58" stroke-width="1.5" opacity="0.95" />
+                    <g fill="#8f7f68" stroke="#17130f" stroke-width="2">
+                      <circle cx="210" cy="44" r="5" />
+                      <circle cx="293" cy="64" r="5" />
+                      <circle cx="355" cy="126" r="5" />
+                      <circle cx="376" cy="210" r="5" />
+                      <circle cx="355" cy="293" r="5" />
+                      <circle cx="293" cy="355" r="5" />
+                      <circle cx="210" cy="376" r="5" />
+                      <circle cx="126" cy="355" r="5" />
+                      <circle cx="64" cy="293" r="5" />
+                      <circle cx="44" cy="210" r="5" />
+                      <circle cx="64" cy="126" r="5" />
+                      <circle cx="126" cy="64" r="5" />
+                    </g>
+                    <circle
+                      cx="210"
+                      cy="210"
+                      r="161"
+                      fill="none"
+                      stroke="#9a8a73"
+                      stroke-width="6"
+                      stroke-dasharray="2 17"
+                      opacity="0.48"
+                    />
+                    <circle cx="210" cy="210" r="151" fill="url(#formCoreFace)" stroke="#2b0907" stroke-width="4" />
+                    <circle cx="210" cy="210" r="151" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+                    <circle cx="210" cy="210" r="131" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="5" />
+                    <path
+                      d="M92 262 A128 128 0 0 0 313 302"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.2)"
+                      stroke-width="2"
+                    />
+                    <ellipse
+                      cx="160"
+                      cy="135"
+                      rx="70"
+                      ry="33"
+                      fill="#fff"
+                      opacity="0.1"
+                      transform="rotate(-24 160 135)"
+                    />
+                    <ellipse cx="210" cy="330" rx="76" ry="15" fill="#2d0504" opacity="0.28" />
+                    <g class="form-wear" fill="none" stroke="#260406" stroke-linecap="round" stroke-width="3">
+                      <path d="M146 126 L181 171 L164 194 L202 222" />
+                      <path d="M181 171 L222 163" />
+                      <path d="M268 298 L248 258 L278 238" />
+                    </g>
+                  </svg>
+
+                  <svg class="press-form press-form--saurian" viewBox="0 0 420 420" aria-hidden="true" focusable="false">
+                    <defs>
+                      <radialGradient id="formSaurianSkin" cx="30%" cy="20%" r="84%">
+                        <stop offset="0" stop-color="var(--face-hi)" />
+                        <stop offset="0.52" stop-color="var(--face-mid)" />
+                        <stop offset="1" stop-color="var(--face-low)" />
+                      </radialGradient>
+                    </defs>
+                    <g fill="#6f6150" stroke="#14100c" stroke-width="3">
+                      <path d="M88 152 L52 76 L126 118 Z" />
+                      <path d="M126 118 L124 44 L176 104 Z" />
+                      <path d="M66 214 L22 206 L60 246 Z" />
+                    </g>
+                    <path
+                      d="M55 195 L84 128 L144 85 L207 76 L254 96 L284 133 L340 157 L393 188 L391 216 L344 226 L306 230 L276 249 L235 239 L190 226 L138 228 L92 231 L58 218 Z"
+                      fill="url(#formSaurianSkin)"
+                      stroke="#250907"
+                      stroke-width="4"
+                      stroke-linejoin="round"
+                    />
+                    <path
+                      d="M272 257 L331 253 L372 241 L356 276 L307 295 L244 302 L188 288 L150 269 L180 251 L228 263 Z"
+                      fill="url(#formSaurianSkin)"
+                      stroke="#250907"
+                      stroke-width="4"
+                      stroke-linejoin="round"
+                    />
+                    <path
+                      d="M278 239 L337 232 L369 241 L351 258 L302 263 L263 262 Z"
+                      fill="#160605"
+                    />
+                    <path d="M276 247 L386 220" fill="none" stroke="#220706" stroke-width="3" />
+                    <g fill="#efe5d5" stroke="#37120e" stroke-width="1.2">
+                      <path d="M288 235 L296 250 L305 234 Z" />
+                      <path d="M313 231 L320 247 L329 230 Z" />
+                      <path d="M339 228 L345 244 L353 228 Z" />
+                      <path d="M365 224 L369 239 L377 226 Z" />
+                      <path d="M290 256 L297 242 L306 257 Z" />
+                      <path d="M319 254 L325 238 L334 253 Z" />
+                      <path d="M347 251 L353 236 L361 250 Z" />
+                    </g>
+                    <path
+                      d="M115 161 Q143 119 188 131 Q209 137 207 160 Q202 190 166 190 Q127 190 115 161 Z"
+                      fill="#170807"
+                      stroke="#37100c"
+                      stroke-width="3"
+                    />
+                    <circle cx="168" cy="158" r="9" fill="#f1b23a" />
+                    <circle cx="170" cy="158" r="3.4" fill="#221007" />
+                    <path
+                      d="M316 191 Q335 182 354 193 Q344 208 323 206"
+                      fill="#2a0806"
+                      stroke="#5e1610"
+                      stroke-width="2"
+                    />
+                    <path
+                      d="M94 204 Q128 194 162 203"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.18)"
+                      stroke-width="3"
+                    />
+                    <path
+                      d="M219 108 Q251 116 270 142"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.16)"
+                      stroke-width="4"
+                    />
+                    <g fill="none" stroke="#4a1510" stroke-width="2" opacity="0.65">
+                      <path d="M206 222 Q228 231 253 225" />
+                      <path d="M174 235 Q201 246 233 241" />
+                      <path d="M233 276 Q262 275 292 265" />
+                    </g>
+                    <g class="form-wear" fill="none" stroke="#260406" stroke-linecap="round" stroke-width="3">
+                      <path d="M132 126 L161 156 L149 182" />
+                      <path d="M161 156 L188 150" />
+                      <path d="M238 171 L266 190 L254 213" />
+                    </g>
+                  </svg>
+
+                  <svg class="press-form press-form--maw" viewBox="0 0 420 420" aria-hidden="true" focusable="false">
+                    <defs>
+                      <linearGradient id="formMawPlate" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stop-color="var(--face-hi)" />
+                        <stop offset="0.6" stop-color="var(--face-mid)" />
+                        <stop offset="1" stop-color="var(--face-low)" />
+                      </linearGradient>
+                      <linearGradient id="formMawMetal" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#665a49" />
+                        <stop offset="0.5" stop-color="#241f19" />
+                        <stop offset="1" stop-color="#100d0b" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M76 160 L108 86 L312 86 L344 160 L328 292 L268 338 L152 338 L92 292 Z"
+                      fill="#0b0907"
+                      stroke="#5d5141"
+                      stroke-width="3"
+                      stroke-linejoin="round"
+                    />
+                    <g fill="#8f7f68" stroke="#17130f" stroke-width="2">
+                      <circle cx="96" cy="118" r="5" />
+                      <circle cx="324" cy="118" r="5" />
+                      <circle cx="102" cy="286" r="5" />
+                      <circle cx="318" cy="286" r="5" />
+                      <circle cx="210" cy="324" r="5" />
+                    </g>
+                    <g fill="none" stroke="#5b4e3f" stroke-width="10" stroke-linecap="square">
+                      <path d="M52 184 L92 210 L57 240" />
+                      <path d="M368 184 L328 210 L363 240" />
+                    </g>
+                    <circle cx="53" cy="208" r="14" fill="#2a241d" stroke="#877762" stroke-width="3" />
+                    <circle cx="367" cy="208" r="14" fill="#2a241d" stroke="#877762" stroke-width="3" />
+                    <path
+                      d="M91 151 L122 112 L299 112 L329 151 L315 215 L105 215 Z"
+                      fill="url(#formMawPlate)"
+                      stroke="#2a0907"
+                      stroke-width="4"
+                      stroke-linejoin="round"
+                    />
+                    <path d="M105 221 L315 221 L302 267 L118 267 Z" fill="#180706" />
+                    <g fill="#ded3c0" stroke="#3b2c24" stroke-width="1.2">
+                      <path d="M119 216 L131 243 L143 216 Z" />
+                      <path d="M153 216 L165 247 L177 216 Z" />
+                      <path d="M187 216 L199 249 L211 216 Z" />
+                      <path d="M221 216 L233 249 L245 216 Z" />
+                      <path d="M255 216 L267 247 L279 216 Z" />
+                      <path d="M289 216 L299 242 L310 216 Z" />
+                      <path d="M127 269 L137 245 L150 269 Z" />
+                      <path d="M162 269 L174 242 L187 269 Z" />
+                      <path d="M198 269 L210 241 L223 269 Z" />
+                      <path d="M234 269 L246 242 L259 269 Z" />
+                      <path d="M270 269 L282 245 L293 269 Z" />
+                    </g>
+                    <path
+                      d="M102 272 L318 272 L306 302 L271 325 L152 325 L115 302 Z"
+                      fill="url(#formMawPlate)"
+                      stroke="#2a0907"
+                      stroke-width="4"
+                      stroke-linejoin="round"
+                    />
+                    <path
+                      d="M128 128 L188 128 L176 178 L116 178 Z"
+                      fill="#210907"
+                      opacity="0.58"
+                    />
+                    <path
+                      d="M232 128 L292 128 L304 178 L244 178 Z"
+                      fill="#210907"
+                      opacity="0.58"
+                    />
+                    <path
+                      d="M139 292 L281 292"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.2)"
+                      stroke-width="3"
+                    />
+                    <path
+                      d="M123 136 L183 136"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.18)"
+                      stroke-width="3"
+                    />
+                    <g fill="#7f705b">
+                      <rect x="200" y="54" width="20" height="25" />
+                      <rect x="170" y="58" width="16" height="21" transform="rotate(-24 178 68)" />
+                      <rect x="234" y="58" width="16" height="21" transform="rotate(24 242 68)" />
+                    </g>
+                    <g class="form-wear" fill="none" stroke="#260406" stroke-linecap="round" stroke-width="3">
+                      <path d="M128 146 L158 172 L146 198" />
+                      <path d="M158 172 L184 164" />
+                      <path d="M282 188 L258 208 L276 230" />
+                      <path d="M144 292 L172 308" />
+                    </g>
+                  </svg>
+
+                  <svg class="press-form press-form--swarm" viewBox="0 0 420 420" aria-hidden="true" focusable="false">
+                    <defs>
+                      <radialGradient id="formSwarmCell" cx="34%" cy="28%" r="76%">
+                        <stop offset="0" stop-color="var(--face-hi)" />
+                        <stop offset="0.55" stop-color="var(--face-mid)" />
+                        <stop offset="1" stop-color="var(--face-low)" />
+                      </radialGradient>
+                    </defs>
+                    <g fill="none" stroke="#514637" stroke-width="4" opacity="0.8">
+                      <path d="M210 210 L210 96" />
+                      <path d="M210 210 L111 132" />
+                      <path d="M210 210 L309 132" />
+                      <path d="M210 210 L76 235" />
+                      <path d="M210 210 L344 235" />
+                      <path d="M210 210 L146 322" />
+                      <path d="M210 210 L274 322" />
+                      <path d="M210 210 L210 361" />
+                    </g>
+                    <g class="swarm-cell">
+                      <circle cx="210" cy="96" r="43" fill="#0c0a08" stroke="#6d5f4d" stroke-width="4" />
+                      <circle cx="210" cy="96" r="32" fill="url(#formSwarmCell)" stroke="#2b0907" stroke-width="3" />
+                      <ellipse cx="199" cy="85" rx="12" ry="7" fill="#fff" opacity="0.16" />
+                    </g>
+                    <g class="swarm-cell">
+                      <circle cx="111" cy="132" r="36" fill="#0c0a08" stroke="#6d5f4d" stroke-width="4" />
+                      <circle cx="111" cy="132" r="26" fill="url(#formSwarmCell)" stroke="#2b0907" stroke-width="3" />
+                      <ellipse cx="103" cy="124" rx="9" ry="5" fill="#fff" opacity="0.16" />
+                    </g>
+                    <g class="swarm-cell">
+                      <circle cx="309" cy="132" r="36" fill="#0c0a08" stroke="#6d5f4d" stroke-width="4" />
+                      <circle cx="309" cy="132" r="26" fill="url(#formSwarmCell)" stroke="#2b0907" stroke-width="3" />
+                      <ellipse cx="301" cy="124" rx="9" ry="5" fill="#fff" opacity="0.16" />
+                    </g>
+                    <g class="swarm-cell">
+                      <circle cx="76" cy="235" r="45" fill="#0c0a08" stroke="#6d5f4d" stroke-width="4" />
+                      <circle cx="76" cy="235" r="34" fill="url(#formSwarmCell)" stroke="#2b0907" stroke-width="3" />
+                      <ellipse cx="64" cy="223" rx="12" ry="7" fill="#fff" opacity="0.16" />
+                    </g>
+                    <g class="swarm-cell">
+                      <circle cx="344" cy="235" r="45" fill="#0c0a08" stroke="#6d5f4d" stroke-width="4" />
+                      <circle cx="344" cy="235" r="34" fill="url(#formSwarmCell)" stroke="#2b0907" stroke-width="3" />
+                      <ellipse cx="332" cy="223" rx="12" ry="7" fill="#fff" opacity="0.16" />
+                    </g>
+                    <g class="swarm-cell">
+                      <circle cx="146" cy="322" r="39" fill="#0c0a08" stroke="#6d5f4d" stroke-width="4" />
+                      <circle cx="146" cy="322" r="29" fill="url(#formSwarmCell)" stroke="#2b0907" stroke-width="3" />
+                      <ellipse cx="136" cy="312" rx="10" ry="6" fill="#fff" opacity="0.16" />
+                    </g>
+                    <g class="swarm-cell">
+                      <circle cx="274" cy="322" r="39" fill="#0c0a08" stroke="#6d5f4d" stroke-width="4" />
+                      <circle cx="274" cy="322" r="29" fill="url(#formSwarmCell)" stroke="#2b0907" stroke-width="3" />
+                      <ellipse cx="264" cy="312" rx="10" ry="6" fill="#fff" opacity="0.16" />
+                    </g>
+                    <g class="swarm-cell">
+                      <circle cx="210" cy="361" r="28" fill="#0c0a08" stroke="#6d5f4d" stroke-width="4" />
+                      <circle cx="210" cy="361" r="19" fill="url(#formSwarmCell)" stroke="#2b0907" stroke-width="3" />
+                    </g>
+                    <circle cx="210" cy="210" r="72" fill="#0b0907" stroke="#786a56" stroke-width="5" />
+                    <circle
+                      cx="210"
+                      cy="210"
+                      r="59"
+                      fill="none"
+                      stroke="#bda98c"
+                      stroke-width="5"
+                      stroke-dasharray="3 13"
+                      opacity="0.6"
+                    />
+                    <circle cx="210" cy="210" r="49" fill="#170c09" stroke="#4f160f" stroke-width="2" />
+                    <g class="form-wear" fill="none" stroke="#260406" stroke-linecap="round" stroke-width="3">
+                      <path d="M190 188 L212 210 L199 232" />
+                      <path d="M212 210 L234 203" />
+                      <path d="M88 228 L104 244 L96 258" />
+                    </g>
+                  </svg>
+
+                  <span class="press-copy">
+                    <span class="press-label">PRESS</span>
+                    <span class="press-sub">THE BUTTON</span>
+                  </span>
                 </span>
               </span>
             </button>
@@ -102,6 +428,8 @@
             <span class="hint-keyboard">SPACE WHEN FOCUSED</span>
           </p>
         </section>
+
+        <div class="toast-stack" id="toastStack" aria-hidden="true"></div>
 
         <section class="shop" id="shop" aria-labelledby="shopHeading">
           <div class="section-head">
@@ -136,7 +464,7 @@
           <span id="footerSaveState">AUTOSAVING</span>
         </div>
         <div class="footer-actions">
-          <span id="footerPrestige">CYCLE 0</span>
+          <span id="footerPrestige">RUN 01</span>
           <button class="text-button" id="footerSave" type="button">SAVE NOW</button>
         </div>
       </footer>
@@ -159,9 +487,11 @@
         <div><dt>Highest production</dt><dd id="statHighestBps">0/s</dd></div>
         <div><dt>Upgrades purchased</dt><dd id="statUpgrades">0</dd></div>
         <div><dt>Time played</dt><dd id="statPlay">0s</dd></div>
-        <div><dt>Prestige count</dt><dd id="statPrestige">0</dd></div>
+        <div><dt>Rebirth count</dt><dd id="statPrestige">0</dd></div>
         <div><dt>Permanent cores</dt><dd id="statCores">0</dd></div>
+        <div><dt>Rebirth body</dt><dd id="statForm">Pressure Core</dd></div>
         <div><dt>Achievements</dt><dd id="statAchievements">0 / 0</dd></div>
+        <div><dt>Bosses defeated</dt><dd id="statBosses">0</dd></div>
         <div><dt>Current bank</dt><dd id="statBank">0</dd></div>
       </dl>
       <p class="dialog-note" id="statNote">Time played counts only while the game is open.</p>
@@ -204,7 +534,7 @@
         <div class="setting-row">
           <div>
             <strong>Sound effects</strong>
-            <p>Short press, purchase and discovery sounds.</p>
+            <p>Press, purchase, discovery and boss encounter sounds.</p>
           </div>
           <button class="toggle-button" id="settingsSound" type="button" aria-pressed="false">
             ON
@@ -229,8 +559,8 @@
         </div>
         <div class="setting-row">
           <div>
-            <strong>Prestige</strong>
-            <p id="prestigeSettingsCopy">Reset the run for permanent production cores.</p>
+            <strong>Rebirth</strong>
+            <p id="prestigeSettingsCopy">Reset the run to evolve the press and install permanent cores.</p>
           </div>
           <button class="text-button" id="openPrestige" type="button" hidden>OPEN</button>
         </div>
@@ -264,29 +594,229 @@
       <div class="dialog-head">
         <div>
           <p class="eyebrow">PERMANENT SYSTEM</p>
-          <h2 id="prestigeTitle">PRESTIGE</h2>
+          <h2 id="prestigeTitle">REBIRTH</h2>
         </div>
-        <button class="close-button" type="button" data-close-dialog aria-label="Close prestige">
+        <button class="close-button" type="button" data-close-dialog aria-label="Close rebirth">
           CLOSE
         </button>
       </div>
       <p class="dialog-lead">
-        Reset ordinary progression to install permanent cores. Each core adds 10% to all production
-        and clicking. Lifetime records, achievements, discoveries and settings remain.
+        Reset ordinary progression to install permanent cores and evolve the press body. Each core
+        adds 10% to all production and clicking. Lifetime records, achievements, discoveries and
+        settings remain.
       </p>
       <div class="prestige-stats">
         <div><span>Current cores</span><strong id="prestigeCores">0</strong></div>
         <div><span>Current bonus</span><strong id="prestigeBonus">+0%</strong></div>
-        <div><span>Cores on reset</span><strong id="prestigeGain">+0</strong></div>
+        <div><span>Cores on rebirth</span><strong id="prestigeGain">+0</strong></div>
         <div><span>Next core at</span><strong id="prestigeTarget">1M</strong></div>
+        <div><span>Current body</span><strong id="prestigeBody">Pressure Core</strong></div>
+        <div><span>Next body</span><strong id="prestigeNextBody">Saurian Press</strong></div>
       </div>
       <p class="dialog-note">
-        The current bank, run earnings, upgrades and temporary events are cleared. You will start
-        again with a stronger system multiplier.
+        The current bank, run earnings, upgrades and temporary events are cleared. The press body
+        keeps its earned form and you start again with a stronger system multiplier.
       </p>
       <button class="solid-button prestige-button" id="confirmPrestige" type="button">
-        PRESTIGE
+        REBIRTH
       </button>
+    </dialog>
+
+    <dialog
+      class="boss-dialog"
+      id="bossOverlay"
+      data-boss="auditor"
+      aria-labelledby="bossName"
+      aria-describedby="bossTaunt"
+    >
+      <div class="boss-cinematic" id="bossCinematic">
+        <div class="boss-shutters" aria-hidden="true">
+          <span class="boss-shutter boss-shutter--left"></span>
+          <span class="boss-shutter boss-shutter--right"></span>
+          <span class="boss-shutter boss-shutter--bottom"></span>
+          <span class="boss-slice"></span>
+          <span class="boss-slash-beam"></span>
+          <svg class="boss-crack" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+            <path d="M49 0 L52 17 L47 31 L53 47 L48 61 L54 78 L50 100" />
+            <path d="M52 17 L71 24 L82 19" />
+            <path d="M47 31 L28 39 L14 33" />
+            <path d="M53 47 L76 55 L91 50" />
+            <path d="M48 61 L25 71 L11 66" />
+            <path d="M54 78 L73 88" />
+          </svg>
+          <span class="boss-scan-beam"></span>
+          <span class="boss-shard boss-shard--a"></span>
+          <span class="boss-shard boss-shard--b"></span>
+          <span class="boss-shard boss-shard--c"></span>
+        </div>
+
+        <div class="boss-arena">
+          <div class="boss-head-up">
+            <span class="boss-class" id="bossClass">HOSTILE SIGNAL</span>
+            <span class="boss-timer" id="bossTimer">--</span>
+          </div>
+          <div class="boss-health" id="bossHealthBar" role="progressbar" aria-label="Boss integrity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <span id="bossHealthFill"></span>
+            <i class="boss-health-glint" aria-hidden="true"></i>
+          </div>
+
+          <div class="boss-stage">
+            <span class="boss-reticle" aria-hidden="true"></span>
+            <button class="boss-target" id="bossTarget" type="button" aria-label="Click the boss">
+              <svg class="boss-art boss-art--auditor" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+                <defs>
+                  <linearGradient id="bossAuditorPlate" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#4a4238" />
+                    <stop offset="0.35" stop-color="#211b16" />
+                    <stop offset="0.72" stop-color="#42382d" />
+                    <stop offset="1" stop-color="#100d0b" />
+                  </linearGradient>
+                  <linearGradient id="bossAuditorGlass" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#6b2a22" />
+                    <stop offset="0.48" stop-color="#230806" />
+                    <stop offset="1" stop-color="#090504" />
+                  </linearGradient>
+                </defs>
+                <ellipse class="boss-floor" cx="200" cy="352" rx="132" ry="22" />
+                <path d="M67 356 L94 274 L140 245 L260 245 L306 274 L333 356 Z" fill="#16120f" stroke="#6d5e4a" stroke-width="3" />
+                <path d="M160 246 L176 207 L224 207 L240 246 Z" fill="#0c0907" stroke="#4a3e31" stroke-width="3" />
+                <path d="M132 94 L270 86 L304 132 L288 232 L248 270 L158 268 L116 226 L108 142 Z" fill="url(#bossAuditorPlate)" stroke="#7d6c55" stroke-width="4" stroke-linejoin="round" />
+                <path d="M150 236 L250 236 L264 264 L222 284 L178 284 L136 264 Z" fill="#0b0806" stroke="#44382c" stroke-width="3" />
+                <g fill="#d5c6ae" stroke="#17120e" stroke-width="2">
+                  <path d="M150 246 L160 268 L171 246 Z" />
+                  <path d="M180 246 L190 273 L201 246 Z" />
+                  <path d="M210 246 L221 273 L232 246 Z" />
+                  <path d="M241 246 L251 268 L259 246 Z" />
+                </g>
+                <path class="boss-visor-frame" d="M27 164 L373 147 L378 198 L32 215 Z" fill="#0a0807" stroke="#cdbca2" stroke-width="6" stroke-linejoin="round" />
+                <path class="boss-visor-glass" d="M52 173 L348 158 L352 191 L55 205 Z" fill="url(#bossAuditorGlass)" stroke="#3d0b08" stroke-width="4" />
+                <path class="boss-eye" d="M78 183 L326 169" fill="none" stroke="#ff4b3f" stroke-width="5" stroke-linecap="round" />
+                <path d="M196 170 L205 176 L201 198 L191 194 Z" fill="#bba889" stroke="#2a2118" stroke-width="2" />
+                <g fill="#c6b394" stroke="#1b1510" stroke-width="2">
+                  <circle cx="43" cy="181" r="6" />
+                  <circle cx="360" cy="173" r="6" />
+                  <circle cx="130" cy="117" r="5" />
+                  <circle cx="278" cy="110" r="5" />
+                </g>
+                <path d="M202 283 L214 292 L207 352 L183 352 L190 292 Z" fill="#7b1b15" stroke="#2a0806" stroke-width="3" />
+                <path d="M126 126 L108 190" fill="none" stroke="rgba(255,255,255,0.17)" stroke-width="4" />
+                <path d="M276 231 L251 251 L265 267" fill="none" stroke="#1d0706" stroke-width="4" />
+                <g class="boss-idle-tick" fill="none" stroke="#9e8c71" stroke-width="2" opacity="0.7">
+                  <path d="M118 292 L140 300" />
+                  <path d="M282 292 L260 300" />
+                </g>
+              </svg>
+
+              <svg class="boss-art boss-art--foreman" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+                <defs>
+                  <radialGradient id="bossForemanPlate" cx="38%" cy="26%" r="78%">
+                    <stop offset="0" stop-color="#5b5143" />
+                    <stop offset="0.46" stop-color="#29221b" />
+                    <stop offset="1" stop-color="#100d0a" />
+                  </radialGradient>
+                  <radialGradient id="bossForemanLens" cx="40%" cy="35%" r="68%">
+                    <stop offset="0" stop-color="#7d271d" />
+                    <stop offset="0.55" stop-color="#2a0907" />
+                    <stop offset="1" stop-color="#090504" />
+                  </radialGradient>
+                </defs>
+                <ellipse class="boss-floor" cx="200" cy="356" rx="142" ry="22" />
+                <path d="M52 356 L82 272 L126 241 L274 241 L318 272 L348 356 Z" fill="#13100d" stroke="#5c4d3b" stroke-width="3" />
+                <g fill="none" stroke="#4a3d2f" stroke-width="9">
+                  <path d="M71 288 L28 316" />
+                  <path d="M329 288 L372 316" />
+                </g>
+                <circle cx="27" cy="320" r="15" fill="#211b15" stroke="#80705a" stroke-width="3" />
+                <circle cx="373" cy="320" r="15" fill="#211b15" stroke="#80705a" stroke-width="3" />
+                <path d="M107 242 L124 195 L276 195 L293 242 Z" fill="#0d0a08" stroke="#514534" stroke-width="3" />
+                <path d="M104 128 Q104 74 200 70 Q296 74 296 128 L286 250 Q274 295 200 302 Q126 295 114 250 Z" fill="url(#bossForemanPlate)" stroke="#8b785d" stroke-width="4" />
+                <path d="M129 101 Q200 77 271 101 L268 135 L132 135 Z" fill="#120f0c" stroke="#4c4031" stroke-width="3" />
+                <g fill="#d0bfa3" stroke="#1c1610" stroke-width="2">
+                  <circle cx="128" cy="128" r="5" />
+                  <circle cx="272" cy="128" r="5" />
+                  <circle cx="128" cy="254" r="5" />
+                  <circle cx="272" cy="254" r="5" />
+                </g>
+                <g class="boss-weld-window">
+                  <path d="M119 141 Q200 123 281 141 L273 213 Q200 235 127 213 Z" fill="#070503" stroke="#d7c6a8" stroke-width="6" stroke-linejoin="round" />
+                  <path d="M136 155 Q200 139 264 155 L258 199 Q200 217 142 199 Z" fill="url(#bossForemanLens)" stroke="#3e0b08" stroke-width="4" />
+                  <path class="boss-eye" d="M150 183 Q200 171 250 183" fill="none" stroke="#ff5547" stroke-width="5" stroke-linecap="round" />
+                  <path d="M163 148 L159 205" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3" />
+                  <path d="M238 148 L241 205" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="3" />
+                </g>
+                <path d="M160 238 L240 238 L228 277 L172 277 Z" fill="#080604" stroke="#5f4f3d" stroke-width="3" />
+                <g fill="#b7a689" opacity="0.8">
+                  <rect x="172" y="247" width="56" height="4" rx="2" />
+                  <rect x="178" y="259" width="44" height="4" rx="2" />
+                  <rect x="186" y="271" width="28" height="3" rx="1.5" />
+                </g>
+                <path d="M118 236 L104 268 L120 281" fill="none" stroke="#1b0706" stroke-width="4" />
+                <path d="M282 236 L296 268 L280 281" fill="none" stroke="#1b0706" stroke-width="4" />
+                <path d="M145 89 Q200 74 255 90" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="4" />
+              </svg>
+
+              <svg class="boss-art boss-art--null-partner" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+                <defs>
+                  <linearGradient id="bossNullPlate" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#3e3a33" />
+                    <stop offset="0.4" stop-color="#171411" />
+                    <stop offset="0.75" stop-color="#353029" />
+                    <stop offset="1" stop-color="#0d0b09" />
+                  </linearGradient>
+                  <linearGradient id="bossNullGlass" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#54130f" />
+                    <stop offset="0.5" stop-color="#1a0605" />
+                    <stop offset="1" stop-color="#070302" />
+                  </linearGradient>
+                </defs>
+                <ellipse class="boss-floor" cx="200" cy="358" rx="138" ry="21" />
+                <path d="M66 358 L91 286 L137 254 L263 254 L309 286 L334 358 Z" fill="#12100e" stroke="#5f5547" stroke-width="3" />
+                <g fill="none" stroke="#403a31" stroke-width="8" stroke-linecap="round">
+                  <path d="M113 280 Q73 290 55 327 Q48 346 66 354" />
+                  <path d="M287 280 Q327 290 345 327 Q352 346 334 354" />
+                </g>
+                <path d="M146 255 L166 216 L234 216 L254 255 Z" fill="#080605" stroke="#4b4134" stroke-width="3" />
+                <path d="M103 112 L190 66 L296 108 L320 219 L255 286 L145 286 L80 219 Z" fill="url(#bossNullPlate)" stroke="#897866" stroke-width="4" stroke-linejoin="round" />
+                <path d="M123 112 L190 82 L276 113 L267 145 L131 145 Z" fill="#090706" stroke="#4c4235" stroke-width="3" />
+                <path class="boss-visor-frame" d="M92 164 L190 148 L308 166 L302 211 L92 214 Z" fill="#080504" stroke="#c6b59b" stroke-width="5" stroke-linejoin="round" />
+                <path class="boss-visor-glass" d="M105 174 L190 161 L295 176 L289 201 L106 203 Z" fill="url(#bossNullGlass)" stroke="#3c0a07" stroke-width="3" stroke-linejoin="round" />
+                <path class="boss-eye" d="M124 194 L282 171" fill="none" stroke="#ff4a3d" stroke-width="5" stroke-linecap="round" />
+                <path d="M231 93 L218 112 L226 132 L214 148" fill="none" stroke="#1c0706" stroke-width="4" />
+                <path d="M156 247 L244 247 L228 277 L172 277 Z" fill="#080605" stroke="#4b3e30" stroke-width="3" />
+                <g fill="#bdad91" opacity="0.75">
+                  <path d="M170 255 L188 255 L184 267 L174 267 Z" />
+                  <path d="M196 255 L214 255 L216 267 L200 267 Z" />
+                  <path d="M222 255 L236 255 L230 267 L224 267 Z" />
+                </g>
+                <path d="M128 113 L110 146 L125 177" fill="none" stroke="#1c0706" stroke-width="4" />
+                <path d="M282 94 L304 126 L292 151" fill="none" stroke="#1c0706" stroke-width="4" />
+                <g fill="#c5b49a" stroke="#1a1510" stroke-width="2">
+                  <circle cx="113" cy="219" r="5" />
+                  <circle cx="287" cy="219" r="5" />
+                  <circle cx="200" cy="281" r="5" />
+                </g>
+                <path d="M142 91 Q195 69 252 95" fill="none" stroke="rgba(255,255,255,0.17)" stroke-width="4" />
+              </svg>
+              <span class="boss-hit-fx" id="bossHitFx" aria-hidden="true"></span>
+            </button>
+            <span class="boss-shadow" aria-hidden="true"></span>
+          </div>
+
+          <div class="boss-dialogue-wrap">
+            <span class="boss-dialogue-tag">INCOMING // HOSTILE</span>
+            <div class="boss-dialogue" id="bossTaunt">READY TO CLICK?</div>
+          </div>
+          <div class="boss-identity">
+            <strong id="bossName">THE AUDITOR</strong>
+            <span id="bossTitle">COMPLIANCE // LINE 07</span>
+          </div>
+          <div class="boss-result" id="bossResult" hidden>
+            <span id="bossResultLabel">CACHE CLAIMED</span>
+            <strong id="bossResultValue">+0 BTN</strong>
+          </div>
+          <p class="boss-caption" id="bossCaption">THE SCREEN IS ALREADY OPEN.</p>
+        </div>
+      </div>
     </dialog>
 
     <dialog class="confirm-dialog" id="confirmDialog" aria-labelledby="confirmTitle">
@@ -303,7 +833,6 @@
       </div>
     </dialog>
 
-    <div class="toast-stack" id="toastStack" aria-hidden="true"></div>
     <div class="visually-hidden" id="statusAnnouncer" role="status" aria-live="polite"></div>
 
     <noscript>

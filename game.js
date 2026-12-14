@@ -1,10 +1,76 @@
 export const SAVE_VERSION = 1;
 export const PRESTIGE_BASE = 1_000_000;
 export const PRESTIGE_CORE_BONUS = 0.1;
+
+// Shapes are a visual axis of the existing rebirth count, not a saved appearance choice.
+// Keeping this derived means older saves and older builds remain compatible.
+export const REBIRTH_FORMS = [
+  {
+    id: "core",
+    name: "Pressure Core",
+    description: "The original pressure dome, rebuilt for another cycle.",
+    minRebirths: 0
+  },
+  {
+    id: "saurian",
+    name: "Saurian Press",
+    description: "A fossil jaw reforged into a single predatory switch.",
+    minRebirths: 1
+  },
+  {
+    id: "maw",
+    name: "Mecha Maw",
+    description: "A hinged industrial mouth with a gear-driven bite.",
+    minRebirths: 2
+  },
+  {
+    id: "swarm",
+    name: "Cell Cluster",
+    description: "A linked cluster of presses that moves as one body.",
+    minRebirths: 3
+  }
+];
 export const RAPID_WINDOW_MS = 3_000;
 export const RAPID_PRESS_TARGET = 13;
 export const EVENT_MIN_DELAY_MS = 120_000;
 export const EVENT_MAX_DELAY_MS = 300_000;
+export const BOSS_MIN_PRESSES = 40;
+export const BOSS_MIN_DELAY_MS = 95_000;
+export const BOSS_MAX_DELAY_MS = 190_000;
+
+// Bosses use fixed hit counts so a fight reads clearly on a phone. Rewards scale
+// from the player's current economy, not from an arbitrary fake score.
+export const BOSSES = [
+  {
+    id: "auditor",
+    name: "THE AUDITOR",
+    title: "COMPLIANCE // LINE 07",
+    taunt: "READY TO CLICK?",
+    hits: 18,
+    durationMs: 11_000,
+    rewardSeconds: 30
+  },
+  {
+    id: "foreman",
+    name: "THE FOREMAN",
+    title: "FOUNDRY // NIGHT SHIFT",
+    taunt: "READY TO CLICK?",
+    hits: 22,
+    durationMs: 12_500,
+    rewardSeconds: 45
+  },
+  {
+    id: "null-partner",
+    name: "NULL PARTNER",
+    title: "ASSET CONTROL // UNLISTED",
+    taunt: "READY TO CLICK?",
+    hits: 26,
+    durationMs: 14_000,
+    rewardSeconds: 60
+  }
+];
+
+const BOSS_BY_ID = new Map(BOSSES.map(boss => [boss.id, boss]));
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -195,7 +261,7 @@ export const ACHIEVEMENTS = [
   {
     id: "reborn",
     name: "Second Cycle",
-    description: "Prestige once.",
+    description: "Rebirth once.",
     reward: { productionPct: 0.05 },
     condition: state => state.prestige.count >= 1
   },
@@ -268,6 +334,21 @@ export const ACHIEVEMENTS = [
     hidden: true,
     reward: { productionPct: 0.02 },
     condition: state => state.stats.eventCounts.glitch >= 1
+  },
+  {
+    id: "boss-breaker",
+    name: "Line Breaker",
+    description: "Defeat a random boss encounter.",
+    reward: { clickPct: 0.04 },
+    condition: state => state.stats.bossesWon >= 1
+  },
+  {
+    id: "boss-hunter",
+    name: "Hostile Takeover",
+    description: "Defeat five boss encounters.",
+    hidden: true,
+    reward: { productionPct: 0.05 },
+    condition: state => state.stats.bossesWon >= 5
   }
 ];
 
@@ -462,6 +543,8 @@ export function createState(now = Date.now()) {
         mystery: 0,
         glitch: 0
       },
+      bossesWon: 0,
+      bossesLost: 0,
       startedAt: now
     },
     achievements: {},
@@ -484,6 +567,7 @@ export function createState(now = Date.now()) {
     },
     event: null,
     nextEventAt: now + 150_000,
+    nextBossAt: now + BOSS_MIN_DELAY_MS,
     pressWindow: {
       startedAt: 0,
       count: 0
@@ -540,6 +624,8 @@ export function normalizeState(raw, now = Date.now()) {
   for (const type of EVENT_IDS) {
     state.stats.eventCounts[type] = safeInteger(eventCounts[type], 0);
   }
+  state.stats.bossesWon = safeInteger(stats.bossesWon, 0);
+  state.stats.bossesLost = safeInteger(stats.bossesLost, 0);
 
   const upgrades = raw.upgrades && typeof raw.upgrades === "object" ? raw.upgrades : {};
   for (const definition of UPGRADES) {
@@ -587,6 +673,11 @@ export function normalizeState(raw, now = Date.now()) {
 
   state.event = normalizeEvent(raw.event, now);
   state.nextEventAt = safeInteger(raw.nextEventAt, now + 150_000);
+  const nextBossAt = finiteNumber(raw.nextBossAt, 0);
+  state.nextBossAt =
+    nextBossAt > 0
+      ? Math.min(now + 7 * 24 * HOUR_MS, safeInteger(nextBossAt, now + BOSS_MIN_DELAY_MS))
+      : now + BOSS_MIN_DELAY_MS;
 
   const pressWindow =
     raw.pressWindow && typeof raw.pressWindow === "object" ? raw.pressWindow : {};
@@ -896,6 +987,62 @@ export function maybeStartEvent(state, now = Date.now(), random = Math.random) {
   return result;
 }
 
+export function bossById(id) {
+  return BOSS_BY_ID.get(id) || null;
+}
+
+export function randomBoss(random = Math.random) {
+  const roll = Math.min(0.999999, Math.max(0, Number(random())));
+  return BOSSES[Math.floor(roll * BOSSES.length)];
+}
+
+export function bossReward(state, bossId, now = Date.now()) {
+  const boss = bossById(bossId);
+  if (!boss) return 0;
+  const derived = deriveState(state, now);
+  // Do not let Golden/Overdrive event multipliers inflate a boss cache, and
+  // do not use bps (which includes them). A boss pays time-equivalent output.
+  const production = Math.max(0, derived.normalProduction);
+  const baseClick = derived.clickPower / (derived.eventClickMultiplier || 1);
+  const reward = production * boss.rewardSeconds + baseClick * 25;
+  return Math.max(10, Math.floor(Number.isFinite(reward) ? reward : 10));
+}
+
+export function maybeStartBoss(state, now = Date.now(), random = Math.random) {
+  if (state.stats.manualPresses < BOSS_MIN_PRESSES) return null;
+  if (state.event && state.event.endsAt > now) return null;
+  if (!Number.isFinite(state.nextBossAt)) state.nextBossAt = now + BOSS_MIN_DELAY_MS;
+  if (now < state.nextBossAt) return null;
+
+  const boss = randomBoss(random);
+  const delayRoll = Math.min(0.999999, Math.max(0, Number(random())));
+  state.nextBossAt =
+    now + BOSS_MIN_DELAY_MS + Math.floor(delayRoll * (BOSS_MAX_DELAY_MS - BOSS_MIN_DELAY_MS));
+  return { boss: { ...boss }, nextBossAt: state.nextBossAt };
+}
+
+export function resolveBoss(state, bossId, won, now = Date.now()) {
+  const boss = bossById(bossId);
+  if (!boss) return { ok: false, won: false, reward: 0, ...progressState(state, now) };
+
+  let reward = 0;
+  if (won) {
+    reward = bossReward(state, boss.id, now);
+    addEarned(state, reward);
+    state.stats.bossesWon += 1;
+  } else {
+    state.stats.bossesLost += 1;
+  }
+
+  return {
+    ok: true,
+    boss: { ...boss },
+    won: Boolean(won),
+    reward,
+    ...progressState(state, now)
+  };
+}
+
 export function prestigePreview(state) {
   const runButtons = finiteNumber(state.stats.runButtons, 0);
   const gain = Math.floor((runButtons / PRESTIGE_BASE) ** 0.6);
@@ -929,6 +1076,7 @@ export function prestige(state, now = Date.now()) {
   state.event = null;
   state.pressWindow = { startedAt: 0, count: 0 };
   state.nextEventAt = now + 120_000;
+  state.nextBossAt = now + BOSS_MIN_DELAY_MS;
 
   return {
     ok: true,
@@ -967,6 +1115,25 @@ export function upgradeById(id) {
 
 export function buttonStyleById(id) {
   return BUTTON_STYLES.find(style => style.id === id) || null;
+}
+
+export function rebirthFormById(id) {
+  return REBIRTH_FORMS.find(form => form.id === id) || null;
+}
+
+export function rebirthFormForState(state) {
+  const count = safeInteger(state?.prestige?.count, 0);
+  let active = REBIRTH_FORMS[0];
+  for (const form of REBIRTH_FORMS) {
+    if (count >= form.minRebirths) active = form;
+  }
+  return active;
+}
+
+export function nextRebirthForm(state) {
+  const active = rebirthFormForState(state);
+  const index = REBIRTH_FORMS.findIndex(form => form.id === active.id);
+  return REBIRTH_FORMS[index + 1] || null;
 }
 
 export function themeById(id) {

@@ -16,18 +16,25 @@ import {
   formatRate,
   isUpgradeUnlocked,
   leaderboardSnapshot,
+  maybeStartBoss,
   maybeStartEvent,
+  nextRebirthForm,
   ownedUpgradeCount,
+  randomBoss,
+  resolveBoss,
+  bossById,
   press,
   prestige,
   prestigePreview,
   purchaseUpgrade,
   quoteUpgrade,
+  rebirthFormForState,
   resetProgress,
   syncUnlocks,
   themeById,
   upgradeIsRevealed
 } from "./game.js";
+import { createBossAudio } from "./boss-audio.js";
 
 const SAVE_KEY = "the-button-save-v1";
 const ACHIEVEMENT_MAP = new Map(ACHIEVEMENTS.map(achievement => [achievement.id, achievement]));
@@ -79,8 +86,10 @@ const refs = {
   statPlay: getById("statPlay"),
   statPrestige: getById("statPrestige"),
   statCores: getById("statCores"),
+  statForm: getById("statForm"),
   statAchievements: getById("statAchievements"),
   statBank: getById("statBank"),
+  statBosses: getById("statBosses"),
   statNote: getById("statNote"),
   achievementsDialog: getById("achievementsDialog"),
   achievementProgress: getById("achievementProgress"),
@@ -102,6 +111,8 @@ const refs = {
   prestigeBonus: getById("prestigeBonus"),
   prestigeGain: getById("prestigeGain"),
   prestigeTarget: getById("prestigeTarget"),
+  prestigeBody: getById("prestigeBody"),
+  prestigeNextBody: getById("prestigeNextBody"),
   confirmPrestige: getById("confirmPrestige"),
   confirmDialog: getById("confirmDialog"),
   confirmEyebrow: getById("confirmEyebrow"),
@@ -109,6 +120,21 @@ const refs = {
   confirmBody: getById("confirmBody"),
   confirmCancel: getById("confirmCancel"),
   confirmAccept: getById("confirmAccept"),
+  bossOverlay: getById("bossOverlay"),
+  bossCinematic: getById("bossCinematic"),
+  bossClass: getById("bossClass"),
+  bossTimer: getById("bossTimer"),
+  bossHealthBar: getById("bossHealthBar"),
+  bossHealthFill: getById("bossHealthFill"),
+  bossTarget: getById("bossTarget"),
+  bossHitFx: getById("bossHitFx"),
+  bossTaunt: getById("bossTaunt"),
+  bossName: getById("bossName"),
+  bossTitle: getById("bossTitle"),
+  bossResult: getById("bossResult"),
+  bossResultLabel: getById("bossResultLabel"),
+  bossResultValue: getById("bossResultValue"),
+  bossCaption: getById("bossCaption"),
   toastStack: getById("toastStack"),
   statusAnnouncer: getById("statusAnnouncer")
 };
@@ -126,6 +152,15 @@ let pressPulseTimer = null;
 let confirmCallback = null;
 let skinSignature = "";
 let prestigeReadyKnown = false;
+let activeBoss = null;
+let bossSequence = 0;
+let bossIntroTimer = null;
+let bossIntroScanTimer = null;
+let bossCloseTimer = null;
+let bossFinalizeTimer = null;
+let bossHitAnimation = null;
+let bossShakeAnimation = null;
+let pendingBossProgress = null;
 
 const upgradeRows = new Map();
 const achievementItems = new Map();
@@ -218,7 +253,7 @@ function showToast(message, tone = "") {
   toast.className = `toast${tone ? ` is-${tone}` : ""}`;
   toast.textContent = message;
   refs.toastStack.append(toast);
-  while (refs.toastStack.childElementCount > 4) {
+  while (refs.toastStack.childElementCount > 2) {
     refs.toastStack.firstElementChild?.remove();
   }
   refs.statusAnnouncer.textContent = message;
@@ -301,6 +336,9 @@ function createAudio() {
   }
 
   return {
+    getContext() {
+      return ensureContext();
+    },
     unlock() {
       ensureContext();
     },
@@ -337,6 +375,10 @@ function createAudio() {
 }
 
 let audio = createAudio();
+const bossAudio = createBossAudio({
+  getContext: () => audio.getContext(),
+  isMuted: () => state.settings.muted
+});
 
 function syncSoundUi() {
   const enabled = !state.settings.muted;
@@ -353,6 +395,7 @@ function setMuted(muted) {
   syncSoundUi();
   pulseElement(refs.soundToggle, "is-changed", 280);
   pulseElement(getById("settingsSound"), "is-changed", 280);
+  bossAudio.setMuted(state.settings.muted);
   if (!state.settings.muted) {
     audio.unlock();
     audio.select();
@@ -368,7 +411,11 @@ function applyAppearance() {
     ? state.appearance.theme
     : "control";
 
+  const form = rebirthFormForState(state);
+
   if (document.body.dataset.button !== button) document.body.dataset.button = button;
+  if (document.body.dataset.form !== form.id) document.body.dataset.form = form.id;
+  if (refs.buttonField.dataset.form !== form.id) refs.buttonField.dataset.form = form.id;
   if (document.body.dataset.theme !== theme) {
     document.body.dataset.theme = theme;
     document.documentElement.dataset.theme = theme;
@@ -652,11 +699,12 @@ function renderPrestige() {
   const showSettings = preview.unlocked;
   refs.openPrestige.hidden = !showSettings;
   if (prestigeSettingsGroup) prestigeSettingsGroup.hidden = !showSettings;
-  refs.prestigeSettingsCopy.textContent = "Reset the run for permanent production cores.";
+  refs.prestigeSettingsCopy.textContent =
+    "Reset the run to evolve the press and install permanent cores.";
 
   if (showPrompt && !prestigeReadyKnown) {
     showToast(
-      `PRESTIGE READY // +${formatNumber(preview.gain)} permanent ${coreWord(
+      `REBIRTH READY // +${formatNumber(preview.gain)} permanent ${coreWord(
         preview.gain
       )} available`
     );
@@ -675,8 +723,10 @@ function renderStats(derived) {
   refs.statPlay.textContent = formatDuration(state.stats.playMs);
   refs.statPrestige.textContent = formatNumber(state.prestige.count);
   refs.statCores.textContent = formatNumber(state.prestige.cores);
+  refs.statForm.textContent = rebirthFormForState(state).name;
   refs.statAchievements.textContent = `${unlockedAchievements} / ${ACHIEVEMENTS.length}`;
   refs.statBank.textContent = formatNumber(state.buttons, 2);
+  refs.statBosses.textContent = formatNumber(state.stats.bossesWon);
   refs.statNote.textContent = storageAvailable
     ? "Time played counts only while the game is open."
     : "Time played counts only while the game is open. Browser storage is unavailable.";
@@ -688,10 +738,14 @@ function renderPrestigeDialog() {
   refs.prestigeBonus.textContent = `+${percentLabel(preview.bonus - 1)}`;
   refs.prestigeGain.textContent = `+${formatNumber(preview.gain)}`;
   refs.prestigeTarget.textContent = formatNumber(preview.nextTarget, 2);
+  const form = rebirthFormForState(state);
+  const nextForm = nextRebirthForm(state);
+  refs.prestigeBody.textContent = form.name;
+  refs.prestigeNextBody.textContent = nextForm ? nextForm.name : "Fully evolved";
   refs.confirmPrestige.disabled = preview.gain < 1;
   refs.confirmPrestige.textContent =
     preview.gain >= 1
-      ? `PRESTIGE FOR +${formatNumber(preview.gain)} ${coreWord(preview.gain).toUpperCase()}`
+      ? `REBIRTH FOR +${formatNumber(preview.gain)} ${coreWord(preview.gain).toUpperCase()}`
       : "NOT ENOUGH RUN EARNINGS";
 }
 
@@ -704,6 +758,7 @@ function render() {
   renderShop();
   renderPrestige();
   renderStats(derived);
+  updateBoss(now);
 }
 
 function pulseButton() {
@@ -756,11 +811,21 @@ function handleProgress(result) {
   const newThemes = result.unlockThemes || [];
   let discoveries = 0;
 
+  const achievementNames = [];
   for (const id of achievements) {
     const achievement = ACHIEVEMENT_MAP.get(id);
     if (!achievement) continue;
-    showToast(`ACHIEVEMENT // ${achievement.name}`, "achievement");
+    achievementNames.push(achievement.name);
     discoveries += 1;
+  }
+
+  if (achievementNames.length === 1) {
+    showToast(`ACHIEVEMENT // ${achievementNames[0]}`, "achievement");
+  } else if (achievementNames.length > 1) {
+    showToast(
+      `${achievementNames.length} ACHIEVEMENTS // ${achievementNames.join(" / ")}`,
+      "achievement"
+    );
   }
 
   for (const id of newButtons) {
@@ -792,6 +857,342 @@ function handleEventStart(result) {
   if (!result?.event) return;
   // The event banner is the visible announcement; avoid a second toast covering the button.
   audio.event();
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function gameDialogsOpen() {
+  return [
+    refs.statsDialog,
+    refs.achievementsDialog,
+    refs.settingsDialog,
+    refs.prestigeDialog,
+    refs.confirmDialog
+  ].some(dialog => dialog.open);
+}
+
+function setBossHealth() {
+  if (!activeBoss) return;
+  const percent = Math.max(0, Math.min(100, (activeBoss.health / activeBoss.maxHealth) * 100));
+  refs.bossHealthFill.style.width = `${percent}%`;
+  refs.bossHealthBar.setAttribute("aria-valuenow", String(Math.round(percent)));
+  refs.bossHealthBar.setAttribute(
+    "aria-valuetext",
+    `${activeBoss.health} of ${activeBoss.maxHealth} segments remaining`
+  );
+}
+
+function spawnBossHitFeedback(clientX, clientY) {
+  if (!activeBoss) return;
+  const rect = refs.bossTarget.getBoundingClientRect();
+  const left =
+    Number.isFinite(clientX) && rect.width > 0
+      ? Math.min(rect.width - 8, Math.max(8, clientX - rect.left))
+      : rect.width * (0.42 + Math.random() * 0.16);
+  const top =
+    Number.isFinite(clientY) && rect.height > 0
+      ? Math.min(rect.height - 8, Math.max(8, clientY - rect.top))
+      : rect.height * (0.38 + Math.random() * 0.22);
+
+  for (let index = 0; index < 5; index += 1) {
+    const spark = document.createElement("span");
+    spark.className = "boss-spark";
+    spark.style.left = `${left + (Math.random() * 20 - 10)}px`;
+    spark.style.top = `${top + (Math.random() * 16 - 8)}px`;
+    spark.style.setProperty("--spark-x", `${Math.round(Math.random() * 92 - 46)}px`);
+    spark.style.setProperty("--spark-y", `${Math.round(-18 - Math.random() * 50)}px`);
+    refs.bossHitFx.append(spark);
+  }
+
+  const damage = document.createElement("span");
+  damage.className = "boss-damage";
+  damage.textContent = "−1";
+  damage.style.left = `${left}px`;
+  damage.style.top = `${top}px`;
+  refs.bossHitFx.append(damage);
+
+  while (refs.bossHitFx.childElementCount > 52) {
+    refs.bossHitFx.firstElementChild?.remove();
+  }
+}
+
+function animateBossHit() {
+  if (prefersReducedMotion()) return;
+  try {
+    bossHitAnimation?.cancel();
+    bossHitAnimation = refs.bossTarget.animate(
+      [
+        { transform: "translate3d(0, 0, 0) scale(1)" },
+        { transform: "translate3d(-6px, 4px, 0) scale(0.986)", offset: 0.28 },
+        { transform: "translate3d(4px, -2px, 0) scale(1.006)", offset: 0.68 },
+        { transform: "translate3d(0, 0, 0) scale(1)" }
+      ],
+      { duration: 170, easing: "cubic-bezier(0.2, 0.75, 0.25, 1)" }
+    );
+    bossShakeAnimation?.cancel();
+    bossShakeAnimation = refs.bossCinematic.animate(
+      [
+        { transform: "translate3d(0, 0, 0)" },
+        { transform: "translate3d(-2px, 1px, 0)", offset: 0.3 },
+        { transform: "translate3d(2px, -1px, 0)", offset: 0.62 },
+        { transform: "translate3d(0, 0, 0)" }
+      ],
+      { duration: 110, easing: "ease-out" }
+    );
+  } catch {
+    // Visual feedback is optional; gameplay continues without it.
+  }
+}
+
+function beginBossLive(sequence) {
+  if (!activeBoss || activeBoss.sequence !== sequence || activeBoss.resolved) return;
+  activeBoss.canHit = true;
+  activeBoss.endsAt = Date.now() + activeBoss.boss.durationMs;
+  refs.bossOverlay.classList.add("is-live");
+  refs.bossTarget.disabled = false;
+  refs.bossTaunt.textContent = activeBoss.boss.taunt;
+  refs.bossCaption.textContent = "CLICK THE BOSS // BREAK EVERY SEGMENT";
+  refs.bossTimer.classList.remove("is-urgent");
+  refs.bossTimer.textContent = `${(activeBoss.boss.durationMs / 1000).toFixed(1)}s`;
+  refs.statusAnnouncer.textContent = `${activeBoss.boss.name}: ${activeBoss.boss.taunt}`;
+  bossAudio.taunt();
+  activeBoss.lastHeartbeatAt = 0;
+  refs.bossTarget.focus({ preventScroll: true });
+}
+
+function startBossEncounter(boss, { force = false } = {}) {
+  if (!boss || activeBoss) return false;
+  if (!force && gameDialogsOpen()) return false;
+
+  bossSequence += 1;
+  const sequence = bossSequence;
+  activeBoss = {
+    sequence,
+    boss,
+    health: boss.hits,
+    maxHealth: boss.hits,
+    canHit: false,
+    resolved: false,
+    endsAt: 0,
+    pausedAt: 0,
+    lastHeartbeatAt: 0
+  };
+  pendingBossProgress = null;
+
+  window.clearTimeout(bossIntroTimer);
+  window.clearTimeout(bossIntroScanTimer);
+  window.clearTimeout(bossCloseTimer);
+  window.clearTimeout(bossFinalizeTimer);
+  bossIntroTimer = null;
+  bossIntroScanTimer = null;
+  bossCloseTimer = null;
+  bossFinalizeTimer = null;
+
+  refs.bossOverlay.dataset.boss = boss.id;
+  refs.bossOverlay.classList.remove("is-open", "is-live", "is-won", "is-lost", "is-closing", "is-revealing");
+  refs.bossClass.textContent = `HOSTILE SIGNAL // ${boss.hits} SEGMENTS`;
+  refs.bossTimer.textContent = "--";
+  refs.bossTimer.classList.remove("is-urgent");
+  refs.bossHealthFill.style.width = "100%";
+  refs.bossHealthBar.setAttribute("aria-valuenow", "100");
+  refs.bossHealthBar.setAttribute("aria-valuetext", `${boss.hits} of ${boss.hits} segments remaining`);
+  refs.bossTaunt.textContent = "SLASH DETECTED";
+  refs.bossName.textContent = boss.name;
+  refs.bossTitle.textContent = boss.title;
+  refs.bossCaption.textContent = "THE SCREEN IS ALREADY OPEN.";
+  refs.bossResult.hidden = true;
+  refs.bossResultLabel.textContent = "CACHE CLAIMED";
+  refs.bossResultValue.textContent = "+0 BTN";
+  refs.bossTarget.disabled = true;
+  refs.bossTarget.setAttribute("aria-label", `Click ${boss.name} to attack`);
+
+  if (!refs.bossOverlay.open) refs.bossOverlay.showModal();
+  document.body.classList.add("boss-active");
+
+  audio.unlock();
+  bossAudio.unlock();
+  bossAudio.glassSplit();
+  bossIntroScanTimer = window.setTimeout(() => bossAudio.scan(), 260);
+  refs.statusAnnouncer.textContent = `${boss.name} incoming.`;
+
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      if (!activeBoss || activeBoss.sequence !== sequence || activeBoss.resolved) return;
+      refs.bossOverlay.classList.add("is-revealing", "is-open");
+    });
+  });
+
+  bossIntroTimer = window.setTimeout(
+    () => beginBossLive(sequence),
+    prefersReducedMotion() ? 80 : 920
+  );
+  return true;
+}
+
+function hitBoss(event) {
+  if (!activeBoss || !activeBoss.canHit || activeBoss.resolved) return;
+  event.preventDefault();
+
+  activeBoss.health = Math.max(0, activeBoss.health - 1);
+  setBossHealth();
+  if (!prefersReducedMotion()) {
+    spawnBossHitFeedback(event.clientX, event.clientY);
+    animateBossHit();
+  }
+  bossAudio.hit();
+
+  if (activeBoss.health <= 0) {
+    finishBoss(true);
+    return;
+  }
+
+  refs.bossCaption.textContent = `${activeBoss.health} SEGMENT${
+    activeBoss.health === 1 ? "" : "S"
+  } LEFT // KEEP CLICKING`;
+}
+
+function finishBoss(won, { abandoned = false } = {}) {
+  if (!activeBoss || activeBoss.resolved) return;
+  const current = activeBoss;
+  current.resolved = true;
+  current.canHit = false;
+  current.pausedAt = 0;
+  window.clearTimeout(bossIntroTimer);
+  window.clearTimeout(bossIntroScanTimer);
+  bossIntroTimer = null;
+  bossIntroScanTimer = null;
+  bossHitAnimation?.cancel();
+
+  let result = null;
+  if (!abandoned) {
+    result = resolveBoss(state, current.boss.id, won, Date.now());
+    pendingBossProgress = result;
+    requestSave(220);
+  }
+
+  refs.bossOverlay.classList.remove("is-live", "is-won", "is-lost");
+  refs.bossOverlay.classList.add(won ? "is-won" : "is-lost");
+  refs.bossTimer.classList.remove("is-urgent");
+  refs.bossTimer.textContent = won ? "CLEAR" : abandoned ? "--" : "0.0s";
+  refs.bossResult.hidden = false;
+
+  if (won) {
+    refs.bossTaunt.textContent = "SYSTEM BREACHED";
+    refs.bossResultLabel.textContent = "CACHE CLAIMED";
+    refs.bossResultValue.textContent = `+${formatNumber(result.reward, 2)} BTN`;
+    refs.bossCaption.textContent = "BOSS CLEARED // CACHE ROUTED.";
+    bossAudio.win();
+  } else if (abandoned) {
+    refs.bossTaunt.textContent = "ENCOUNTER ABORTED";
+    refs.bossResultLabel.textContent = "NO CACHE";
+    refs.bossResultValue.textContent = "STEPPED BACK";
+    refs.bossCaption.textContent = "NO REWARD // THE BOSS KEEPS MOVING.";
+  } else {
+    refs.bossTaunt.textContent = "SIGNAL LOST";
+    refs.bossResultLabel.textContent = "NO CACHE";
+    refs.bossResultValue.textContent = "0 BTN";
+    refs.bossCaption.textContent = "IT LEFT WITH THE SCREEN.";
+    bossAudio.fail();
+  }
+
+  refs.statusAnnouncer.textContent = won
+    ? `Boss defeated. ${formatNumber(result.reward, 2)} buttons claimed.`
+    : abandoned
+      ? "Boss encounter abandoned. No reward."
+      : "Boss escaped. No reward.";
+
+  bossCloseTimer = window.setTimeout(
+    closeBossEncounter,
+    prefersReducedMotion() ? 160 : won ? 1900 : 1600
+  );
+}
+
+function closeBossEncounter() {
+  if (!activeBoss) return;
+  window.clearTimeout(bossCloseTimer);
+  bossCloseTimer = null;
+  refs.bossOverlay.classList.remove("is-open", "is-live", "is-revealing");
+  refs.bossOverlay.classList.add("is-closing");
+
+  bossFinalizeTimer = window.setTimeout(
+    () => {
+      if (refs.bossOverlay.open) refs.bossOverlay.close();
+      refs.bossOverlay.classList.remove("is-closing", "is-won", "is-lost");
+      refs.bossResult.hidden = true;
+      refs.bossTarget.disabled = false;
+      document.body.classList.remove("boss-active");
+      activeBoss = null;
+      const progress = pendingBossProgress;
+      pendingBossProgress = null;
+      if (progress) handleProgress(progress);
+      lastTick = performance.now();
+      render();
+      saveGame(false);
+      if (document.visibilityState !== "hidden") {
+        refs.bigButton.focus({ preventScroll: true });
+      }
+    },
+    prefersReducedMotion() ? 30 : 620
+  );
+}
+
+function abandonBoss() {
+  if (!activeBoss || activeBoss.resolved) return;
+  finishBoss(false, { abandoned: true });
+}
+
+function cancelBossEncounter() {
+  if (!activeBoss) return;
+  window.clearTimeout(bossIntroTimer);
+  window.clearTimeout(bossIntroScanTimer);
+  window.clearTimeout(bossCloseTimer);
+  window.clearTimeout(bossFinalizeTimer);
+  bossIntroTimer = null;
+  bossIntroScanTimer = null;
+  bossCloseTimer = null;
+  bossFinalizeTimer = null;
+  bossHitAnimation?.cancel();
+  bossShakeAnimation?.cancel();
+  activeBoss = null;
+  pendingBossProgress = null;
+  if (refs.bossOverlay.open) refs.bossOverlay.close();
+  refs.bossOverlay.classList.remove(
+    "is-open",
+    "is-live",
+    "is-won",
+    "is-lost",
+    "is-closing",
+    "is-revealing"
+  );
+  refs.bossResult.hidden = true;
+  refs.bossTarget.disabled = false;
+  document.body.classList.remove("boss-active");
+}
+
+function updateBoss(now) {
+  if (!activeBoss || activeBoss.resolved || !activeBoss.canHit) return;
+  const remaining = Math.max(0, activeBoss.endsAt - now);
+  refs.bossTimer.textContent = `${(remaining / 1000).toFixed(1)}s`;
+  refs.bossTimer.classList.toggle("is-urgent", remaining <= 3000);
+  if (remaining <= 5000 && now - activeBoss.lastHeartbeatAt >= 720) {
+    activeBoss.lastHeartbeatAt = now;
+    bossAudio.heartbeat(1 - remaining / 5000);
+  }
+  if (remaining <= 0) finishBoss(false);
+}
+
+function pauseBossTimer() {
+  if (!activeBoss || activeBoss.resolved || !activeBoss.canHit || activeBoss.pausedAt) return;
+  activeBoss.pausedAt = Date.now();
+}
+
+function resumeBossTimer() {
+  if (!activeBoss || activeBoss.resolved || !activeBoss.canHit || !activeBoss.pausedAt) return;
+  const hiddenFor = Math.max(0, Date.now() - activeBoss.pausedAt);
+  activeBoss.endsAt += hiddenFor;
+  activeBoss.pausedAt = 0;
 }
 
 function doPress(clientX, clientY) {
@@ -864,6 +1265,7 @@ function closeConfirm() {
 }
 
 function applyImportedState(imported) {
+  cancelBossEncounter();
   state = imported;
   syncUnlocks(state);
   skinSignature = "";
@@ -880,24 +1282,28 @@ function applyImportedState(imported) {
 function startPrestigeFlow() {
   renderPrestigeDialog();
   if (prestigePreview(state).gain < 1) {
-    showToast("PRESTIGE // Not enough run earnings yet.", "error");
+    showToast("REBIRTH // Not enough run earnings yet.", "error");
     return;
   }
   askConfirm({
-    eyebrow: "PERMANENT RESET",
-    title: `Prestige for +${formatNumber(prestigePreview(state).gain)} ${coreWord(
+    eyebrow: "PERMANENT MUTATION",
+    title: `Rebirth for +${formatNumber(prestigePreview(state).gain)} ${coreWord(
       prestigePreview(state).gain
     )}?`,
     body:
       "The current bank, run earnings, upgrades and temporary events will be cleared. " +
-      "Achievements, lifetime statistics, discoveries and settings remain.",
-    acceptLabel: "PRESTIGE",
+      "The press body keeps its earned form. Achievements, lifetime statistics, " +
+      "discoveries and settings remain.",
+    acceptLabel: "REBIRTH",
     onAccept: () => {
+      cancelBossEncounter();
+      const beforeForm = rebirthFormForState(state);
       const result = prestige(state, Date.now());
       if (!result.ok) {
-        showToast("PRESTIGE FAILED // Not enough run earnings.", "error");
+        showToast("REBIRTH FAILED // Not enough run earnings.", "error");
         return;
       }
+      const afterForm = rebirthFormForState(state);
       closeDialog(refs.prestigeDialog);
       audio.prestige();
       handleProgress(result);
@@ -906,7 +1312,11 @@ function startPrestigeFlow() {
       render();
       saveGame(false);
       showToast(
-        `PRESTIGE COMPLETE // +${formatNumber(result.gain)} permanent ${coreWord(result.gain)}`
+        afterForm.id !== beforeForm.id
+          ? `REBIRTH COMPLETE // ${afterForm.name.toUpperCase()} ONLINE // +${formatNumber(
+              result.gain
+            )} ${coreWord(result.gain)}`
+          : `REBIRTH COMPLETE // +${formatNumber(result.gain)} permanent ${coreWord(result.gain)}`
       );
     }
   });
@@ -968,10 +1378,11 @@ function resetAllProgress() {
     eyebrow: "DESTRUCTIVE ACTION",
     title: "Reset all progress?",
     body:
-      "This erases buttons, upgrades, achievements, discoveries, statistics and prestige. " +
+      "This erases buttons, upgrades, achievements, discoveries, statistics and rebirths. " +
       "Sound and purchase settings are kept. Export a save first if you may want this run back.",
     acceptLabel: "RESET EVERYTHING",
     onAccept: () => {
+      cancelBossEncounter();
       state = resetProgress(state, Date.now());
       syncUnlocks(state);
       skinSignature = "";
@@ -982,7 +1393,7 @@ function resetAllProgress() {
       renderAchievements();
       render();
       saveGame(false);
-      showToast("PROGRESS RESET // Starting from zero.");
+      showToast("PROGRESS RESET // Pressure Core restored.");
     }
   });
 }
@@ -1034,7 +1445,11 @@ function renderGameToText() {
       cores: state.prestige.cores,
       unlocked: preview.unlocked,
       gain: preview.gain,
-      bonus: preview.bonus
+      bonus: preview.bonus,
+      body: {
+        current: rebirthFormForState(state),
+        next: nextRebirthForm(state)
+      }
     },
     activeEvent: derived.event
       ? {
@@ -1043,6 +1458,22 @@ function renderGameToText() {
           reward: derived.event.reward
         }
       : null,
+    boss: {
+      active: activeBoss
+        ? {
+            id: activeBoss.boss.id,
+            name: activeBoss.boss.name,
+            health: activeBoss.health,
+            maxHealth: activeBoss.maxHealth,
+            canHit: activeBoss.canHit,
+            resolved: activeBoss.resolved,
+            remainingMs: activeBoss.canHit ? Math.max(0, activeBoss.endsAt - now) : 0
+          }
+        : null,
+      wins: state.stats.bossesWon,
+      losses: state.stats.bossesLost,
+      nextBossInMs: Math.max(0, state.nextBossAt - now)
+    },
     settings: {
       muted: state.settings.muted,
       buyMode: state.settings.buyMode
@@ -1053,7 +1484,8 @@ function renderGameToText() {
       achievements: refs.achievementsDialog.open,
       settings: refs.settingsDialog.open,
       prestige: refs.prestigeDialog.open,
-      confirm: refs.confirmDialog.open
+      confirm: refs.confirmDialog.open,
+      boss: refs.bossOverlay.open
     }
   });
 }
@@ -1071,10 +1503,17 @@ function tick() {
   const production = advance(state, elapsedSeconds, now);
   handleProgress(production);
 
-  const eventStart = maybeStartEvent(state, now);
-  if (eventStart) {
-    handleProgress(eventStart);
-    handleEventStart(eventStart);
+  if (!activeBoss) {
+    const eventStart = maybeStartEvent(state, now);
+    if (eventStart) {
+      handleProgress(eventStart);
+      handleEventStart(eventStart);
+    }
+
+    if (!state.event && !gameDialogsOpen()) {
+      const bossStart = maybeStartBoss(state, now);
+      if (bossStart) startBossEncounter(bossStart.boss);
+    }
   }
 
   render();
@@ -1100,6 +1539,18 @@ function bindEvents() {
     if (event.detail !== 0) return;
     audio.unlock();
     doPress();
+  });
+
+  refs.bossTarget.addEventListener("click", event => {
+    audio.unlock();
+    hitBoss(event);
+  });
+  refs.bossOverlay.addEventListener("cancel", event => {
+    event.preventDefault();
+    abandonBoss();
+  });
+  refs.bossOverlay.addEventListener("close", () => {
+    if (activeBoss && !activeBoss.resolved) cancelBossEncounter();
   });
 
   refs.soundToggle.addEventListener("click", () => setMuted(!state.settings.muted));
@@ -1169,8 +1620,10 @@ function bindEvents() {
   window.addEventListener("pagehide", () => saveGame(false));
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
+      pauseBossTimer();
       saveGame(false);
     } else {
+      resumeBossTimer();
       lastTick = performance.now();
     }
   });
@@ -1228,6 +1681,32 @@ if (new URLSearchParams(window.location.search).has("qa")) {
     setNextEventAt(timestamp) {
       const value = Number(timestamp);
       if (Number.isFinite(value)) state.nextEventAt = value;
+      return renderGameToText();
+    },
+    setNextBossAt(timestamp) {
+      const value = Number(timestamp);
+      if (Number.isFinite(value)) state.nextBossAt = value;
+      return renderGameToText();
+    },
+    triggerBoss(id) {
+      const boss = id ? bossById(id) : randomBoss();
+      if (!boss) return renderGameToText();
+      startBossEncounter(boss, { force: true });
+      return renderGameToText();
+    },
+    bossReady() {
+      if (activeBoss) beginBossLive(activeBoss.sequence);
+      return renderGameToText();
+    },
+    expireBoss() {
+      if (activeBoss && activeBoss.canHit && !activeBoss.resolved) {
+        activeBoss.endsAt = Date.now() - 1;
+        updateBoss(Date.now());
+      }
+      return renderGameToText();
+    },
+    abandonBoss() {
+      abandonBoss();
       return renderGameToText();
     },
     leaderboardSnapshot: () => leaderboardSnapshot(state, Date.now())

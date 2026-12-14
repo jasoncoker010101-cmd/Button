@@ -1,9 +1,10 @@
-const CACHE_NAME = "the-button-cache-v2";
+const CACHE_NAME = "the-button-cache-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./game.js",
+  "./boss-audio.js",
   "./app.js",
   "./manifest.webmanifest",
   "./assets/icon.svg",

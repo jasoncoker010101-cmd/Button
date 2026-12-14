@@ -3,13 +3,21 @@ import assert from "node:assert/strict";
 
 import {
   ACHIEVEMENTS,
+  BOSSES,
+  BOSS_MAX_DELAY_MS,
+  BOSS_MIN_DELAY_MS,
+  BOSS_MIN_PRESSES,
   EVENT_MAX_DELAY_MS,
   EVENT_MIN_DELAY_MS,
   PRESTIGE_BASE,
+  REBIRTH_FORMS,
+  SAVE_VERSION,
   UPGRADES,
   achievementBonuses,
   advance,
   beginEvent,
+  bossById,
+  bossReward,
   buttonStyleById,
   createState,
   deriveState,
@@ -19,6 +27,7 @@ import {
   formatNumber,
   isUpgradeUnlocked,
   leaderboardSnapshot,
+  maybeStartBoss,
   maybeStartEvent,
   normalizeState,
   ownedUpgradeCount,
@@ -27,6 +36,10 @@ import {
   prestigePreview,
   purchaseUpgrade,
   quoteUpgrade,
+  rebirthFormById,
+  resolveBoss,
+  rebirthFormForState,
+  nextRebirthForm,
   resetProgress,
   syncUnlocks,
   upgradeCost,
@@ -246,6 +259,102 @@ test("random event scheduling respects the press gate and cooldown", () => {
   assert.ok(ready.nextEventAt <= NOW + EVENT_MAX_DELAY_MS);
 });
 
+test("boss definitions are fixed-hit encounters with real rewards", () => {
+  assert.equal(BOSSES.length, 3);
+  assert.equal(new Set(BOSSES.map(boss => boss.id)).size, BOSSES.length);
+  for (const boss of BOSSES) {
+    assert.ok(boss.hits >= 8);
+    assert.ok(boss.durationMs >= 8_000);
+    assert.ok(boss.rewardSeconds > 0);
+    assert.equal(bossById(boss.id).name, boss.name);
+  }
+});
+
+test("boss schedule waits for the press gate, events and cooldown", () => {
+  const early = createState(NOW);
+  early.stats.manualPresses = BOSS_MIN_PRESSES - 1;
+  early.nextBossAt = NOW - 1;
+  assert.equal(maybeStartBoss(early, NOW, () => 0), null);
+
+  const inEvent = createState(NOW);
+  inEvent.stats.manualPresses = BOSS_MIN_PRESSES;
+  inEvent.nextBossAt = NOW - 1;
+  beginEvent(inEvent, "golden", NOW);
+  assert.equal(maybeStartBoss(inEvent, NOW, () => 0), null);
+
+  const ready = createState(NOW);
+  ready.stats.manualPresses = BOSS_MIN_PRESSES;
+  ready.nextBossAt = NOW - 1;
+  const rolls = [0.4, 0.5];
+  let index = 0;
+  const result = maybeStartBoss(ready, NOW, () => rolls[index++]);
+  assert.ok(result);
+  assert.equal(result.boss.id, "foreman");
+  assert.ok(ready.nextBossAt >= NOW + BOSS_MIN_DELAY_MS);
+  assert.ok(ready.nextBossAt <= NOW + BOSS_MAX_DELAY_MS);
+});
+
+test("boss rewards ignore event multipliers and resolve outcomes once", () => {
+  const state = eventReadyState();
+  state.stats.manualPresses = BOSS_MIN_PRESSES;
+  const normalReward = bossReward(state, "auditor", NOW);
+  beginEvent(state, "golden", NOW);
+  assert.equal(bossReward(state, "auditor", NOW), normalReward);
+
+  const beforeWin = state.buttons;
+  const win = resolveBoss(state, "auditor", true, NOW);
+  assert.equal(win.ok, true);
+  assert.ok(win.reward > 0);
+  assert.equal(state.buttons, beforeWin + win.reward);
+  assert.equal(state.stats.bossesWon, 1);
+  assert.equal(state.stats.bossesLost, 0);
+
+  const beforeLoss = state.buttons;
+  const loss = resolveBoss(state, "foreman", false, NOW);
+  assert.equal(loss.reward, 0);
+  assert.equal(state.buttons, beforeLoss);
+  assert.equal(state.stats.bossesWon, 1);
+  assert.equal(state.stats.bossesLost, 1);
+  assert.equal(resolveBoss(state, "unknown", true, NOW).ok, false);
+});
+
+test("boss records survive save round-trip and reset but not random imports", () => {
+  const state = richState(5_000);
+  state.stats.manualPresses = BOSS_MIN_PRESSES;
+  state.stats.bossesWon = 3;
+  state.stats.bossesLost = 2;
+  state.nextBossAt = NOW + 123_456;
+  const imported = deserializeSave(
+    JSON.stringify({ ...exportSave(state, NOW), boss: { id: "auditor", endsAt: NOW + 999_999 } }),
+    NOW
+  );
+  assert.equal(imported.stats.bossesWon, 3);
+  assert.equal(imported.stats.bossesLost, 2);
+  assert.equal(imported.nextBossAt, NOW + 123_456);
+  assert.equal("boss" in imported, false);
+
+  const legacy = normalizeState({ version: 1, stats: { bossesWon: 2 } }, NOW);
+  assert.equal(legacy.stats.bossesWon, 2);
+  assert.equal(legacy.stats.bossesLost, 0);
+  assert.ok(legacy.nextBossAt > NOW);
+
+  const zero = normalizeState({ version: 1, nextBossAt: 0 }, NOW);
+  assert.ok(zero.nextBossAt > NOW);
+
+  const reset = resetProgress(state, NOW);
+  assert.equal(reset.stats.bossesWon, 0);
+  assert.equal(reset.stats.bossesLost, 0);
+  assert.ok(reset.nextBossAt > NOW);
+});
+
+test("prestige pushes the next boss encounter into the future", () => {
+  const state = richState(2_000_000);
+  state.nextBossAt = NOW - 100_000;
+  const result = prestige(state, NOW);
+  assert.equal(result.ok, true);
+  assert.ok(state.nextBossAt >= NOW + BOSS_MIN_DELAY_MS);
+});
+
 test("prestige stays locked until substantial run earnings and grants cores", () => {
   const locked = createState(NOW);
   locked.stats.runButtons = PRESTIGE_BASE - 1;
@@ -277,6 +386,56 @@ test("prestige stays locked until substantial run earnings and grants cores", ()
   assert.ok(ready.unlocks.buttons.includes("scorched"));
   assert.ok(ready.unlocks.buttons.includes("singularity"));
   assert.ok(Math.abs(deriveState(ready, NOW).prestigeMultiplier - 1.1) < 1e-9);
+});
+
+test("rebirth bodies follow saved rebirth count without changing save version", () => {
+  assert.equal(SAVE_VERSION, 1);
+  assert.equal(REBIRTH_FORMS[0].id, "core");
+  assert.equal(new Set(REBIRTH_FORMS.map(form => form.id)).size, REBIRTH_FORMS.length);
+  assert.deepEqual(
+    REBIRTH_FORMS.map(form => form.minRebirths),
+    [...REBIRTH_FORMS.map(form => form.minRebirths)].sort((a, b) => a - b)
+  );
+
+  const state = createState(NOW);
+  assert.equal(rebirthFormForState(state).id, "core");
+  assert.equal(nextRebirthForm(state).id, "saurian");
+
+  state.prestige.cores = 99;
+  state.prestige.count = 0;
+  assert.equal(rebirthFormForState(state).id, "core");
+
+  state.prestige.count = 1;
+  assert.equal(rebirthFormForState(state).id, "saurian");
+  state.prestige.count = 2;
+  assert.equal(rebirthFormForState(state).name, "Mecha Maw");
+  assert.equal(nextRebirthForm(state).id, "swarm");
+  state.prestige.count = 3;
+  assert.equal(rebirthFormForState(state).id, "swarm");
+  assert.equal(nextRebirthForm(state), null);
+  state.prestige.count = 5;
+  assert.equal(rebirthFormForState(state).id, "swarm");
+  assert.equal(rebirthFormById("maw").name, "Mecha Maw");
+
+  const roundTrip = deserializeSave(exportSave(state), NOW);
+  assert.equal(roundTrip.prestige.count, 5);
+  assert.equal(rebirthFormForState(roundTrip).id, "swarm");
+
+  const legacy = normalizeState({ version: 1, prestige: { count: 2, cores: 7 } }, NOW);
+  assert.equal(rebirthFormForState(legacy).id, "maw");
+  assert.equal("form" in legacy.appearance, false);
+});
+
+test("prestige changes the derived body and full reset returns to pressure core", () => {
+  const state = richState(2_000_000);
+  const result = prestige(state, NOW);
+  assert.equal(result.ok, true);
+  assert.equal(rebirthFormForState(state).id, "saurian");
+
+  state.prestige.count = 3;
+  assert.equal(rebirthFormForState(state).id, "swarm");
+  const reset = resetProgress(state, NOW);
+  assert.equal(rebirthFormForState(reset).id, "core");
 });
 
 test("reset clears progression but keeps sound and buy settings", () => {
