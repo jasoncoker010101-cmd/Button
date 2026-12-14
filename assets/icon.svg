@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="THE BUTTON">
+  <rect width="512" height="512" rx="96" fill="#0c0b0a"/>
+  <circle cx="256" cy="256" r="196" fill="#241f19"/>
+  <circle cx="256" cy="256" r="160" fill="#d92722"/>
+  <circle cx="256" cy="244" r="128" fill="#f14b3f"/>
+  <circle cx="256" cy="244" r="128" fill="none" stroke="#991111" stroke-width="10" opacity=".55"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#4a4033" stroke-width="6"/>
+</svg>

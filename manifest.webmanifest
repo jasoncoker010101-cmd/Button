@@ -1,0 +1,19 @@
+{
+  "name": "THE BUTTON",
+  "short_name": "BUTTON",
+  "description": "A single-player incremental game about pressing one very large red button.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c0b0a",
+  "theme_color": "#0c0b0a",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

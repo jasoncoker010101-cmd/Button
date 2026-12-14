@@ -1,0 +1,13 @@
+{
+  "name": "the-button",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "THE BUTTON - a single-player browser incremental game.",
+  "scripts": {
+    "test": "node --test test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

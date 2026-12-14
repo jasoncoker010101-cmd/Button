@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en" data-theme="control">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c0b0a" />
+    <meta
+      name="description"
+      content="THE BUTTON is a single-player incremental game about pressing one very large red button."
+    />
+    <title>THE BUTTON</title>
+    <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body data-theme="control" data-button="signal" data-event="idle">
+    <a class="skip-link" href="#bigButton">Skip to the button</a>
+
+    <div class="app-shell" id="app">
+      <header class="topbar">
+        <div class="brand">
+          <p class="eyebrow">INDUSTRIAL PRESS CONSOLE // UNIT 01</p>
+          <h1>THE BUTTON</h1>
+        </div>
+        <nav class="utility-nav" aria-label="Game panels">
+          <button class="utility-button" id="soundToggle" type="button" aria-pressed="false">
+            SND <span id="soundState">ON</span>
+          </button>
+          <button class="utility-button" id="openStats" type="button" aria-haspopup="dialog">
+            STATS
+          </button>
+          <button class="utility-button" id="openAchievements" type="button" aria-haspopup="dialog">
+            AWARDS
+          </button>
+          <button class="utility-button" id="openSettings" type="button" aria-haspopup="dialog">
+            SETTINGS
+          </button>
+        </nav>
+      </header>
+
+      <main>
+        <section class="telemetry" aria-label="Production readout">
+          <div class="telemetry-item telemetry-primary">
+            <span class="telemetry-label">AVAILABLE</span>
+            <strong class="telemetry-value" id="buttonsValue">0</strong>
+            <span class="telemetry-note">BUTTONS IN HAND</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telemetry-label">TOTAL EARNED</span>
+            <strong class="telemetry-value" id="lifetimeValue">0</strong>
+            <span class="telemetry-note">ALL TIME</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telemetry-label">OUTPUT</span>
+            <strong class="telemetry-value" id="bpsValue">0/s</strong>
+            <span class="telemetry-note">AUTOMATIC</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telemetry-label">CLICK POWER</span>
+            <strong class="telemetry-value" id="clickValue">1</strong>
+            <span class="telemetry-note">PER PRESS</span>
+          </div>
+        </section>
+
+        <section class="press-stage" aria-label="The button">
+          <div class="event-banner" id="eventBanner" role="status" aria-live="polite" hidden>
+            <div class="event-copy">
+              <span class="event-tag" id="eventTag">RARE SIGNAL</span>
+              <strong class="event-name" id="eventName">Golden Button</strong>
+              <span class="event-description" id="eventDescription">Earnings increased.</span>
+            </div>
+            <span class="event-timer" id="eventTimer">0s</span>
+          </div>
+
+          <button class="prestige-prompt" id="prestigePrompt" type="button" hidden>
+            <span>PRESTIGE READY</span>
+            <strong id="prestigePromptGain">+0 CORES</strong>
+          </button>
+
+          <div class="button-field" id="buttonField">
+            <div class="press-halo" aria-hidden="true"></div>
+            <button
+              class="press-button"
+              id="bigButton"
+              type="button"
+              aria-label="Press the button to earn buttons"
+            >
+              <span class="button-bezel" aria-hidden="true">
+                <span class="button-face">
+                  <span class="press-label">PRESS</span>
+                  <span class="press-sub">THE BUTTON</span>
+                </span>
+              </span>
+            </button>
+            <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+          </div>
+          <p class="press-hint">
+            <span>CLICK OR TAP</span>
+            <span class="hint-separator" aria-hidden="true">/</span>
+            <span>RAPID PRESSES COUNT</span>
+            <span class="hint-separator" aria-hidden="true">/</span>
+            <span>SPACE WHEN FOCUSED</span>
+          </p>
+        </section>
+
+        <section class="shop" id="shop" aria-labelledby="shopHeading">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">PROCUREMENT</p>
+              <h2 id="shopHeading">UPGRADE SHOP</h2>
+            </div>
+            <div class="shop-controls">
+              <span class="shop-summary" id="shopSummary">0 upgrades owned</span>
+              <div class="buy-modes" role="group" aria-label="Purchase quantity">
+                <button class="buy-mode is-active" type="button" data-buy-mode="1" aria-pressed="true">
+                  x1
+                </button>
+                <button class="buy-mode" type="button" data-buy-mode="10" aria-pressed="false">
+                  x10
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="upgrade-list" id="upgradeList"></div>
+          <p class="shop-note" id="shopNote">
+            Prices rise with every purchase. Locked equipment appears before it becomes available.
+          </p>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-state">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>LOCAL SAVE</span>
+          <span class="footer-divider" aria-hidden="true">//</span>
+          <span id="footerSaveState">AUTOSAVING</span>
+        </div>
+        <div class="footer-actions">
+          <span id="footerPrestige">CYCLE 0</span>
+          <button class="text-button" id="footerSave" type="button">SAVE NOW</button>
+        </div>
+      </footer>
+    </div>
+
+    <dialog class="panel-dialog" id="statsDialog" aria-labelledby="statsTitle">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow">READOUT</p>
+          <h2 id="statsTitle">STATISTICS</h2>
+        </div>
+        <button class="close-button" type="button" data-close-dialog aria-label="Close statistics">
+          CLOSE
+        </button>
+      </div>
+      <dl class="stats-grid">
+        <div><dt>Total presses</dt><dd id="statPresses">0</dd></div>
+        <div><dt>Total buttons earned</dt><dd id="statEarned">0</dd></div>
+        <div><dt>Current production</dt><dd id="statCurrentBps">0/s</dd></div>
+        <div><dt>Highest production</dt><dd id="statHighestBps">0/s</dd></div>
+        <div><dt>Upgrades purchased</dt><dd id="statUpgrades">0</dd></div>
+        <div><dt>Time played</dt><dd id="statPlay">0s</dd></div>
+        <div><dt>Prestige count</dt><dd id="statPrestige">0</dd></div>
+        <div><dt>Permanent cores</dt><dd id="statCores">0</dd></div>
+        <div><dt>Achievements</dt><dd id="statAchievements">0 / 0</dd></div>
+        <div><dt>Current bank</dt><dd id="statBank">0</dd></div>
+      </dl>
+      <p class="dialog-note" id="statNote">Time played counts only while the game is open.</p>
+    </dialog>
+
+    <dialog class="panel-dialog" id="achievementsDialog" aria-labelledby="achievementsTitle">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow">RECORDS</p>
+          <h2 id="achievementsTitle">ACHIEVEMENTS</h2>
+        </div>
+        <button
+          class="close-button"
+          type="button"
+          data-close-dialog
+          aria-label="Close achievements"
+        >
+          CLOSE
+        </button>
+      </div>
+      <p class="dialog-note" id="achievementProgress">0 unlocked</p>
+      <div class="achievement-list" id="achievementList"></div>
+    </dialog>
+
+    <dialog class="panel-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow">CONTROL</p>
+          <h2 id="settingsTitle">SETTINGS</h2>
+        </div>
+        <button class="close-button" type="button" data-close-dialog aria-label="Close settings">
+          CLOSE
+        </button>
+      </div>
+
+      <section class="settings-group" aria-labelledby="audioHeading">
+        <div class="settings-heading">
+          <h3 id="audioHeading">AUDIO</h3>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong>Sound effects</strong>
+            <p>Short press, purchase and discovery sounds.</p>
+          </div>
+          <button class="toggle-button" id="settingsSound" type="button" aria-pressed="false">
+            ON
+          </button>
+        </div>
+      </section>
+
+      <section class="settings-group" aria-labelledby="appearanceHeading">
+        <div class="settings-heading">
+          <h3 id="appearanceHeading">APPEARANCE</h3>
+          <span id="discoveryCount">1 button / 1 theme</span>
+        </div>
+        <p class="settings-label">Button surface</p>
+        <div class="skin-grid" id="buttonSkins"></div>
+        <p class="settings-label">Console theme</p>
+        <div class="skin-grid" id="themeSkins"></div>
+      </section>
+
+      <section class="settings-group" aria-labelledby="progressHeading">
+        <div class="settings-heading">
+          <h3 id="progressHeading">PROGRESS</h3>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong>Prestige</strong>
+            <p id="prestigeSettingsCopy">Reset the run for permanent production cores.</p>
+          </div>
+          <button class="text-button" id="openPrestige" type="button" hidden>OPEN</button>
+        </div>
+      </section>
+
+      <section class="settings-group" aria-labelledby="dataHeading">
+        <div class="settings-heading">
+          <h3 id="dataHeading">SAVE DATA</h3>
+          <span id="settingsSaveState">Saved locally</span>
+        </div>
+        <div class="data-actions">
+          <button class="solid-button" id="manualSave" type="button">SAVE NOW</button>
+          <button class="solid-button" id="exportSave" type="button">EXPORT</button>
+          <button class="solid-button" id="importSave" type="button">IMPORT</button>
+          <button class="solid-button danger-button" id="resetSave" type="button">RESET</button>
+        </div>
+        <input
+          class="visually-hidden"
+          id="importFile"
+          type="file"
+          accept=".json,application/json"
+          tabindex="-1"
+        />
+        <p class="dialog-note">
+          Saves stay in this browser. Export a file before clearing browser data or changing devices.
+        </p>
+      </section>
+    </dialog>
+
+    <dialog class="panel-dialog prestige-dialog" id="prestigeDialog" aria-labelledby="prestigeTitle">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow">PERMANENT SYSTEM</p>
+          <h2 id="prestigeTitle">PRESTIGE</h2>
+        </div>
+        <button class="close-button" type="button" data-close-dialog aria-label="Close prestige">
+          CLOSE
+        </button>
+      </div>
+      <p class="dialog-lead">
+        Reset ordinary progression to install permanent cores. Each core adds 10% to all production
+        and clicking. Lifetime records, achievements, discoveries and settings remain.
+      </p>
+      <div class="prestige-stats">
+        <div><span>Current cores</span><strong id="prestigeCores">0</strong></div>
+        <div><span>Current bonus</span><strong id="prestigeBonus">+0%</strong></div>
+        <div><span>Cores on reset</span><strong id="prestigeGain">+0</strong></div>
+        <div><span>Next core at</span><strong id="prestigeTarget">1M</strong></div>
+      </div>
+      <p class="dialog-note">
+        The current bank, run earnings, upgrades and temporary events are cleared. You will start
+        again with a stronger system multiplier.
+      </p>
+      <button class="solid-button prestige-button" id="confirmPrestige" type="button">
+        PRESTIGE
+      </button>
+    </dialog>
+
+    <dialog class="confirm-dialog" id="confirmDialog" aria-labelledby="confirmTitle">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow" id="confirmEyebrow">CONFIRM ACTION</p>
+          <h2 id="confirmTitle">Are you sure?</h2>
+        </div>
+      </div>
+      <p class="dialog-lead" id="confirmBody"></p>
+      <div class="confirm-actions">
+        <button class="solid-button" id="confirmCancel" type="button">CANCEL</button>
+        <button class="solid-button danger-button" id="confirmAccept" type="button">CONFIRM</button>
+      </div>
+    </dialog>
+
+    <div class="toast-stack" id="toastStack" aria-hidden="true"></div>
+    <div class="visually-hidden" id="statusAnnouncer" role="status" aria-live="polite"></div>
+
+    <noscript>
+      <div class="noscript">THE BUTTON needs JavaScript enabled to run.</div>
+    </noscript>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
