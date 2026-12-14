@@ -301,19 +301,29 @@ test("the first boss arrives at the press gate without the initial cooldown", ()
 
   const boss = maybeStartBoss(state, NOW, () => 0);
   assert.ok(boss, "40 presses must summon the first encounter immediately");
-  assert.equal(state.stats.bossesWon + state.stats.bossesLost, 0);
+  assert.equal(state.stats.bossesSeen, 1);
   assert.ok(state.nextBossAt >= NOW + BOSS_MIN_DELAY_MS);
+});
+
+test("an offered first boss cannot chain after being abandoned", () => {
+  const state = createState(NOW);
+  state.stats.manualPresses = BOSS_MIN_PRESSES;
+  assert.ok(maybeStartBoss(state, NOW, () => 0));
+  assert.equal(state.stats.bossesWon + state.stats.bossesLost, 0);
+  assert.equal(maybeStartBoss(state, NOW + 2_400, () => 0), null);
+  assert.ok(state.nextBossAt > NOW + 2_400);
 });
 
 test("later bosses still wait for the scheduled cooldown", () => {
   const state = createState(NOW);
   state.stats.manualPresses = BOSS_MIN_PRESSES;
-  state.stats.bossesWon = 1;
+  state.stats.bossesSeen = 1;
   state.nextBossAt = NOW + 1;
   assert.equal(maybeStartBoss(state, NOW, () => 0), null);
 
   state.nextBossAt = NOW;
   assert.ok(maybeStartBoss(state, NOW, () => 0));
+  assert.equal(state.stats.bossesSeen, 2);
 });
 
 test("boss rewards ignore event multipliers and resolve outcomes once", () => {
@@ -345,6 +355,7 @@ test("boss records survive save round-trip and reset but not random imports", ()
   state.stats.manualPresses = BOSS_MIN_PRESSES;
   state.stats.bossesWon = 3;
   state.stats.bossesLost = 2;
+  state.stats.bossesSeen = 7;
   state.nextBossAt = NOW + 123_456;
   const imported = deserializeSave(
     JSON.stringify({ ...exportSave(state, NOW), boss: { id: "auditor", endsAt: NOW + 999_999 } }),
@@ -352,12 +363,14 @@ test("boss records survive save round-trip and reset but not random imports", ()
   );
   assert.equal(imported.stats.bossesWon, 3);
   assert.equal(imported.stats.bossesLost, 2);
+  assert.equal(imported.stats.bossesSeen, 7);
   assert.equal(imported.nextBossAt, NOW + 123_456);
   assert.equal("boss" in imported, false);
 
   const legacy = normalizeState({ version: 1, stats: { bossesWon: 2 } }, NOW);
   assert.equal(legacy.stats.bossesWon, 2);
   assert.equal(legacy.stats.bossesLost, 0);
+  assert.ok(legacy.stats.bossesSeen >= 2);
   assert.ok(legacy.nextBossAt > NOW);
 
   const zero = normalizeState({ version: 1, nextBossAt: 0 }, NOW);
@@ -366,6 +379,7 @@ test("boss records survive save round-trip and reset but not random imports", ()
   const reset = resetProgress(state, NOW);
   assert.equal(reset.stats.bossesWon, 0);
   assert.equal(reset.stats.bossesLost, 0);
+  assert.equal(reset.stats.bossesSeen, 0);
   assert.ok(reset.nextBossAt > NOW);
 });
 

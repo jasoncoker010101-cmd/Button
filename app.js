@@ -1028,6 +1028,7 @@ function startBossEncounter(boss, { force = false } = {}) {
     () => beginBossLive(sequence),
     prefersReducedMotion() ? 80 : 920
   );
+  saveGame(false);
   return true;
 }
 

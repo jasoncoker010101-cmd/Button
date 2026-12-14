@@ -545,6 +545,7 @@ export function createState(now = Date.now()) {
       },
       bossesWon: 0,
       bossesLost: 0,
+      bossesSeen: 0,
       startedAt: now
     },
     achievements: {},
@@ -626,6 +627,10 @@ export function normalizeState(raw, now = Date.now()) {
   }
   state.stats.bossesWon = safeInteger(stats.bossesWon, 0);
   state.stats.bossesLost = safeInteger(stats.bossesLost, 0);
+  state.stats.bossesSeen = Math.max(
+    safeInteger(stats.bossesSeen, 0),
+    state.stats.bossesWon + state.stats.bossesLost
+  );
 
   const upgrades = raw.upgrades && typeof raw.upgrades === "object" ? raw.upgrades : {};
   for (const definition of UPGRADES) {
@@ -1015,13 +1020,19 @@ export function maybeStartBoss(state, now = Date.now(), random = Math.random) {
 
   // The first encounter is the tutorial boss. It must arrive as soon as the
   // press gate is met, rather than hiding behind the initial idle cooldown.
-  const encounters = (state.stats.bossesWon || 0) + (state.stats.bossesLost || 0);
-  if (encounters > 0 && now < state.nextBossAt) return null;
+  // "Seen" is written when a boss is offered, so abandoning or reloading a
+  // fight cannot bypass the cooldown that starts with it.
+  const seen = Math.max(
+    state.stats.bossesSeen || 0,
+    (state.stats.bossesWon || 0) + (state.stats.bossesLost || 0)
+  );
+  if (seen > 0 && now < state.nextBossAt) return null;
 
   const boss = randomBoss(random);
   const delayRoll = Math.min(0.999999, Math.max(0, Number(random())));
   state.nextBossAt =
     now + BOSS_MIN_DELAY_MS + Math.floor(delayRoll * (BOSS_MAX_DELAY_MS - BOSS_MIN_DELAY_MS));
+  state.stats.bossesSeen = seen + 1;
   return { boss: { ...boss }, nextBossAt: state.nextBossAt };
 }
 
