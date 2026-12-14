@@ -48,7 +48,7 @@ jobs:
       - name: Stage static game files
         run: |
           mkdir -p _site/assets/fonts
-          cp index.html styles.css game.js app.js sw.js manifest.webmanifest _site/
+          cp index.html styles.css game.js app.js boss-audio.js sw.js manifest.webmanifest _site/
           cp assets/icon.svg _site/assets/
           cp assets/fonts/*.woff2 assets/fonts/*.txt _site/assets/fonts/
           touch _site/.nojekyll
